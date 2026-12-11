@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>g-0s — V1 MVP Autonomous Implementation Specification (RFC-0001 v0.4)</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-alt: #f1f5f9;
+  --text: #0f172a;
+  --muted: #475569;
+  --border: #cbd5e1;
+  --accent: #1d4ed8;
+  --accent-soft: #dbeafe;
+  --ok-bg: #dcfce7;
+  --ok-fg: #15803d;
+  --warn-bg: #fef3c7;
+  --warn-fg: #b45309;
+  --danger-bg: #fee2e2;
+  --danger-fg: #b91c1c;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+body {
+  margin: 0;
+  padding: 40px 20px 64px;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.65 var(--sans);
+}
+.doc { max-width: 920px; margin: 0 auto; }
+header.hero {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--accent);
+  border-radius: 12px;
+  padding: 28px 32px;
+  margin-bottom: 28px;
+}
+.overline {
+  margin: 0 0 8px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+h1 { margin: 0 0 10px; font-size: 28px; line-height: 1.2; }
+.meta { margin: 0 0 16px; color: var(--muted); font-size: 13.5px; }
+.meta code { font-size: 0.9em; }
+.badges { display: flex; flex-wrap: wrap; gap: 8px; }
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: var(--surface-alt);
+  color: var(--muted);
+}
+.badge.accent { background: var(--accent-soft); color: var(--accent); }
+.badge.ok { background: var(--ok-bg); color: var(--ok-fg); }
+.badge.warn { background: var(--warn-bg); color: var(--warn-fg); }
+.badge.danger { background: var(--danger-bg); color: var(--danger-fg); }
+
+section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px 28px;
+  margin-bottom: 22px;
+}
+h2 {
+  margin: 0 0 14px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  font-size: 20px;
+  line-height: 1.3;
+}
+h3 { margin: 20px 0 10px; font-size: 16px; color: var(--text); }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 22px; }
+li { margin-bottom: 6px; }
+
+.callout {
+  border-left: 4px solid var(--accent);
+  background: var(--surface-alt);
+  padding: 12px 16px;
+  border-radius: 0 8px 8px 0;
+  margin: 14px 0;
+}
+.callout.danger { border-left-color: var(--danger-fg); background: #fef2f2; }
+.callout.warn { border-left-color: var(--warn-fg); background: #fffbeb; }
+.callout.ok { border-left-color: var(--ok-fg); background: #f0fdf4; }
+.callout strong.label { display: block; margin-bottom: 4px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 14px 0;
+  font-size: 13.5px;
+}
+th, td {
+  border: 1px solid var(--border);
+  padding: 8px 10px;
+  text-align: left;
+  vertical-align: top;
+}
+th { background: var(--surface-alt); font-weight: 700; }
+code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+  background: var(--surface-alt);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+pre {
+  margin: 12px 0 16px;
+  padding: 14px 16px;
+  overflow-x: auto;
+  background: #0f172a;
+  color: #e2e8f0;
+  border-radius: 8px;
+  font: 13px/1.55 var(--mono);
+}
+pre code { background: none; padding: 0; color: inherit; font-size: 1em; }
+
+.toc { columns: 2; column-gap: 24px; font-size: 14px; }
+.toc a { color: var(--accent); text-decoration: none; }
+.toc a:hover { text-decoration: underline; }
+.checklist li { list-style: none; position: relative; padding-left: 4px; }
+.checklist li::before { content: "☐ "; font-weight: 700; color: var(--accent); }
+footer { text-align: center; color: var(--muted); font-size: 12.5px; margin-top: 32px; }
+@media (max-width: 720px) {
+  body { padding: 18px 12px 40px; }
+  section, header.hero { padding: 18px 18px; }
+  .toc { columns: 1; }
+}
+@media print {
+  body { background: #fff; padding: 0; }
+  section, header.hero { border: 1px solid #ccc; break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<div class="doc">
+
+<header class="hero">
+  <p class="overline">Autonomous Overnight Handoff Specification · RFC-0001 v0.4</p>
+  <h1>g-0s (Good-OS) — V1 MVP Implementation Spec</h1>
+  <p class="meta">
+    Local Workspace: <code>~/gh/g-0s/*</code> &nbsp;·&nbsp;
+    Target Org: <code>https://github.com/g-0s</code> (LOCAL ONLY — NO PUSH) &nbsp;·&nbsp;
+    License: <code>AGPL-3.0</code> (matching <code>0SFS</code>) &nbsp;·&nbsp;
+    Build Host: Fanless M5 MacBook Air
+  </p>
+  <div class="badges">
+    <span class="badge danger">LOCAL ONLY — ZERO git push / ZERO GitHub Writes</span>
+    <span class="badge danger">Zero AI Commit Attribution</span>
+    <span class="badge accent">Autonomous Overnight Marathon</span>
+    <span class="badge accent">2027 SOTA Architecture Foundation</span>
+    <span class="badge ok">Tiered Minimum-Joules Verification</span>
+    <span class="badge ok">0SFS Binary Composition</span>
+    <span class="badge warn">Human-Locked Oracles &amp; Ratchets</span>
+  </div>
+</header>
+
+<section>
+  <h2>0. Table of Contents</h2>
+  <ol class="toc">
+    <li><a href="#s1">Autonomous Overnight Directive &amp; Hard Guardrails</a></li>
+    <li><a href="#s2">Mission, 2027 SOTA North Star &amp; V1 MVP Goal</a></li>
+    <li><a href="#s3">Non-Negotiable Engineering Laws</a></li>
+    <li><a href="#s4">Local Workspace &amp; Repo Topology (~/gh/g-0s/*)</a></li>
+    <li><a href="#s5">Target Architecture &amp; Dual-Target Strategy</a></li>
+    <li><a href="#s6">Frozen Contract: Boot Handoff &amp; Crash Ring (g-0s/abi)</a></li>
+    <li><a href="#s7">Capability Model, Dual-Path IPC &amp; 14 Syscalls</a></li>
+    <li><a href="#s8">0SFS Binary Composition &amp; Security (g-0s/forge)</a></li>
+    <li><a href="#s9">Minimum-Joules Tiered Test Pyramid (g-0s/sim)</a></li>
+    <li><a href="#s10">x86 Laptop HIL: LAN KVM &amp; SBM One-Shot OTA</a></li>
+    <li><a href="#s11">Autonomous Self-Improvement &amp; Locked Oracles</a></li>
+    <li><a href="#s12">Overnight Build Plan (Phases 0–4 Straight to Ready-for-HW)</a></li>
+    <li><a href="#s13">V1 MVP Definition of Done &amp; Morning Handoff</a></li>
+  </ol>
+</section>
+
+<section id="s1">
+  <h2>1. Autonomous Overnight Directive &amp; Hard Guardrails (READ FIRST)</h2>
+  <p>You are operating <strong>fully autonomously overnight</strong> on the maintainer's fanless M5 MacBook Air. <strong>Do not pause between phases to ask permission.</strong> Work methodically all the way through Phase 0 &rarr; M0 &rarr; M1 &rarr; M2 &rarr; M3 until <code>smart-boot-menu</code>'s recovery UI is running cleanly on <code>g-0s</code>, verified across Tiers 0, 1, 2, and 3a (plus Tier 3b if the LAN x86 KVM host is reachable without prompts), and the signed <code>x86_64</code> <code>g-0s.img</code> + bare-metal launch scripts are completely ready for the maintainer to test on real hardware tomorrow morning.</p>
+
+  <div class="callout danger">
+    <strong class="label">Hard Rule 1 — STRICT LOCAL-ONLY MODE (NEVER PUSH OR MUTATE GITHUB)</strong>
+    <ul>
+      <li><strong>Workspace root:</strong> Create and develop all <code>g-0s</code> repositories strictly locally inside <strong><code>~/gh/g-0s/&lt;repo&gt;</code></strong> (<code>git init -b main</code> in each).</li>
+      <li><strong>ZERO remote writes:</strong> <strong>NEVER run <code>git push</code>, <code>gh repo create</code>, <code>gh pr create</code>, <code>gh release create</code>, or any mutating remote git/GitHub command.</strong> Pushing requires explicit maintainer permission after morning review.</li>
+      <li><strong>Local <code>smart-boot-menu</code> safety:</strong> When integrating with <code>~/gh/smart-boot-menu</code> in Phase 4, create a dedicated local branch (<code>git checkout -b feat/g-0s-v1</code>), NEVER modify or push <code>main</code>, and keep all existing SBM tests green.</li>
+      <li><strong>Ready-to-run morning scripts:</strong> Instead of pushing or flashing remotely overnight, generate two audited, human-runnable scripts inside <code>~/gh/g-0s/docs/</code>: (1) <code>push-checklist.sh</code> (creates the GitHub repos and pushes after human review) and (2) <code>run-bare-metal-test.sh</code> (triggers the first real-hardware x86 bare-metal OTA/USB test in the morning).</li>
+    </ul>
+  </div>
+
+  <div class="callout accent">
+    <strong class="label">Hard Rule 2 — Marathon Quality Standard ("Best OS With 2027 SOTA Tech")</strong>
+    <ul>
+      <li><strong>This is a marathon, not a sprint.</strong> Never cut architectural corners, bypass trait abstractions, leave stubbed "fake passing" oracles, or write messy glue code just to reach the finish line faster.</li>
+      <li>If a subsystem is complex, take the time to design clean data structures, tight invariants, clear module boundaries, and thorough Tier 1 deterministic tests before moving on. Every seam in V1 must hold up as the clean foundation of a 2027 SOTA general-purpose OS.</li>
+      <li>If you hit an external environmental blocker overnight (e.g., missing host tool or sleeping LAN laptop), never hang forever and never fake a green test: document the exact status, evidence, and next command cleanly in <code>~/gh/g-0s/docs/MORNING_REPORT.md</code> and keep advancing every unblocked milestone.</li>
+    </ul>
+  </div>
+
+  <div class="callout danger">
+    <strong class="label">Hard Rule 3 — Licensing &amp; Zero AI Commit Attribution (Inherited from 0SFS)</strong>
+    <ul>
+      <li><strong>License:</strong> Use <strong><code>AGPL-3.0</code></strong> for all original code, matching <code>0SFS/.github/LICENSE</code>. Read-only inspection of local <code>~/gh/0SFS</code> or public <code>0SFS/.github</code> (and read-only check of <code>g-ai-org</code> if locally accessible) is allowed to mirror exact license and community health text into <code>~/gh/g-0s/.github</code>.</li>
+      <li><strong>NO AI attribution in git history:</strong> NEVER add <code>Co-Authored-By:</code>, AI tool names, or model credits to any commit message, author/committer header, or contributor file. Follow <code>0SFS/.github/CONTRIBUTING.md#commit-attribution</code> verbatim.</li>
+      <li><strong>Versioning:</strong> Mirror the org versioning convention from <code>0SFS/.github/CONTRIBUTING.md</code> (<code>foss-earth</code> rule) into <code>~/gh/g-0s/.github</code>.</li>
+    </ul>
+  </div>
+
+  <div class="callout warn">
+    <strong class="label">Hard Rule 4 — Anti-Reward-Hacking &amp; Oracle Integrity</strong>
+    <ul>
+      <li>Once <code>~/gh/g-0s/oracles</code> and <code>budgets.toml</code> are created in Phase 0, <strong>NEVER weaken, delete, skip, or relax any oracle assertion or raise any budget ceiling</strong> to make a failing implementation pass. Fix the implementation instead.</li>
+      <li>Agents may only <em>tighten</em> ratchets (fewer <code>unsafe</code> blocks, smaller binaries, lower latency) or <em>add</em> stricter tests.</li>
+    </ul>
+  </div>
+
+  <div class="callout ok">
+    <strong class="label">Hard Rule 5 — Minimum-Joules Verification Discipline (Fanless M5 Host)</strong>
+    <ul>
+      <li>Always ask: <em>"What is the lowest-energy, fastest tier that can prove or falsify this change?"</em></li>
+      <li>Run strictly in ascending order: <strong>T0 &rarr; T1 &rarr; T2 &rarr; T3a (M5 HVF) &rarr; T3b (LAN x86 KVM if reachable)</strong>. Abort immediately at the first failing tier.</li>
+      <li><strong>NEVER run local <code>x86_64</code> QEMU TCG software emulation on the M5 Air.</strong> Cross-compile <code>x86_64</code> natively (~0.4 s) at Tier 0; use ARM64 HVF locally (T3a) and remote KVM (T3b) / bare metal (T4) for real <code>x86_64</code> execution.</li>
+      <li>Every QEMU invocation MUST enforce a hard watchdog timeout (5 s) and auto-exit via PSCI/ACPI—zero runaway processes overnight.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="s2">
+  <h2>2. Mission, 2027 SOTA North Star &amp; V1 MVP Goal</h2>
+  <p><strong>g-0s (Good-OS)</strong> is a clean-sheet, memory-safe, capability-based, hardware-isolated microkernel OS built in Rust with zero POSIX/Linux legacy in its core ABI.</p>
+
+  <h3>The 2027 SOTA North Star (Why Clean Seams Matter Today)</h3>
+  <p>V1 is small and focused on purpose, <em>but every architectural boundary is engineered so g-0s evolves into a true 2027 SOTA OS without a single rewrite</em>:</p>
+  <ul>
+    <li><strong>Hardware-Isolated Microkernel + Zero-Heap Core:</strong> NASA-disciplined Rust microkernel (&le;3k LOC) with inline CDT capabilities, W^X enforcement, and CHERI-friendly capability separation.</li>
+    <li><strong>0SFS-Style Multi-Repo Binary Composition:</strong> Every OS service is a tiny (&le;1k LOC) independent repo with a cryptographic <code>.g-0s.meta</code> ABI hash, allowing devs and agents to clone 1 repo, pull signed binaries for the rest, and iterate in milliseconds.</li>
+    <li><strong>Dual-Path Zero-Copy IPC + Future AOT WASI 0.3:</strong> Register control IPC + lock-free shared-memory rings today; seamless drop-in of host-AOT-compiled WASI 0.3 portable components (running identically on <code>x86_64</code>, <code>aarch64</code>, <code>riscv64</code>, and macOS host tests) and <code>0SFS/rc</code>-style multi-device capability forwarding in V1.1+.</li>
+    <li><strong>Staged Hardware Isolation &amp; Adaptive Scheduling:</strong> <code>sys_mem_dma_addr</code> cleanly upgrades to isolated IOMMU IOVAs in V2 without breaking ABI; the scheduler sits behind a clean policy trait ready for heterogeneous SMP / QoS-aware / pluggable scheduling policies.</li>
+    <li><strong>Agent-Native Minimum-Joules Verification:</strong> Built from line 1 for Deterministic Simulation Testing (DST) and autonomous recursive self-improvement ratchets.</li>
+  </ul>
+
+  <h3>Concrete V1 MVP Target (Tonight's Destination)</h3>
+  <p>Replace the two 75–81 MB Linux recovery UKIs (~160 MB total, ~393 ms read+hash + multi-second boot) inside <code>smart-boot-menu</code> (<code>sbm-core</code>) with a single signed <strong>&le;2.5 MB modular <code>g-0s.img</code></strong> launched directly from memory by <code>sbm-uefi</code> (<code>load_exact</code>) that reaches the interactive recovery UI in <strong>&lt;50 ms</strong> with crash-isolated userspace drivers—fully verified and ready for real <code>x86_64</code> hardware testing tomorrow morning.</p>
+</section>
+
+<section id="s3">
+  <h2>3. Non-Negotiable Engineering Laws</h2>
+  <table>
+    <thead>
+      <tr><th>Law</th><th>Concrete Requirement</th><th>Enforcement Gate</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>NASA Power-of-10 (Rust Adaptation)</strong></td>
+        <td><code>#![no_std]</code> in kernel &amp; core drivers. <strong>Zero dynamic heap allocation in <code>g-0s-kernel</code></strong> after boot init (fixed caller-budgeted pools). No unbounded recursion. All loops bounded. Zero <code>unwrap()</code>/<code>panic!()</code> reachable from IPC or hardware inputs. Every <code>unsafe</code> block requires a <code>// SAFETY:</code> invariant proof inside audited leaf modules.</td>
+        <td>Tier 0 static linter + <code>budgets.toml</code> <code>unsafe</code> ratchet + Tier 1 DST fuzzing</td>
+      </tr>
+      <tr>
+        <td><strong>Modularity Ceiling</strong></td>
+        <td>Target <strong>&le;1,000 non-blank, non-comment LOC</strong> per userspace component/crate. Hard ceiling <strong>&le;3,000 LOC</strong> for <code>g-0s-kernel</code> core (excluding &le;600 LOC per CPU architecture HAL). Decompose complex hardware stacks (e.g., USB splits into <code>drv-xhci</code> + <code>svc-usb-core</code> + <code>drv-hid</code>).</td>
+        <td>Tier 0 LOC gate (<code>~/gh/g-0s/oracles</code>)</td>
+      </tr>
+      <tr>
+        <td><strong>Zero Legacy Baggage</strong></td>
+        <td>No POSIX syscalls, no <code>fork()</code>, no ambient global filesystem root, no superuser/root UID. All authority flows through explicit, unforgeable <code>CapId</code> handles.</td>
+        <td>Frozen <code>g-0s-abi</code> + Security Oracle suite</td>
+      </tr>
+      <tr>
+        <td><strong>Zero-Bloat Binaries</strong></td>
+        <td>No <code>core::fmt</code> string formatting in release kernel/driver binaries (emit compact structured binary log IDs decoded on host by <code>g-0s-forge</code>). Compile release components with <code>opt-level = "z"</code>, <code>lto = "fat"</code>, <code>panic = "abort"</code>.</td>
+        <td>Tier 0 ELF size ceiling per component in <code>budgets.toml</code></td>
+      </tr>
+      <tr>
+        <td><strong>Hardware-Trait Testability</strong></td>
+        <td>Every kernel module and driver accesses hardware strictly through traits (<code>Hal</code>, <code>MmioBus</code>, <code>DmaPool</code>, <code>SyscallBackend</code>). Any component that cannot be verified at Tier 1 on macOS without a VM is rejected.</td>
+        <td>Tier 1 native test requirement</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="s4">
+  <h2>4. Local Workspace &amp; Repository Topology (<code>~/gh/g-0s/*</code>)</h2>
+  <p>Create <strong>9 local git repositories</strong> directly inside <code>~/gh/g-0s/</code>. Inter-repo Rust dependencies use clean relative local paths (e.g. <code>path = "../abi"</code>) so the entire workspace compiles offline with zero GitHub pushes. Once <code>g-0s-abi v0.1.0</code> stabilizes post-V1, individual crates inside <code>~/gh/g-0s/base</code> split into standalone <code>g-0s/drv-*</code> and <code>g-0s/svc-*</code> repos.</p>
+
+  <p><em>Naming rule:</em> Cargo package names use <code>g-0s-*</code> (imported as <code>g_0s_*</code> in Rust). Never abbreviate to <code>g0</code> anywhere.</p>
+
+  <table>
+    <thead>
+      <tr><th>Local Path (<code>~/gh/g-0s/...</code>)</th><th>Cargo Package(s)</th><th>LOC Ceiling</th><th>Responsibility</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>~/gh/g-0s/.github</code></td>
+        <td><em>(org metadata)</em></td>
+        <td>—</td>
+        <td>Org-wide <code>LICENSE</code> (AGPL-3.0), <code>CONTRIBUTING.md</code> (no AI co-authors), <code>AGENTS.md</code>, <code>SECURITY.md</code>, reusable CI workflows (mirroring <code>0SFS/.github</code>).</td>
+      </tr>
+      <tr>
+        <td><code>~/gh/g-0s/docs</code></td>
+        <td><em>(pure docs)</em></td>
+        <td>—</td>
+        <td>RFCs (<code>rfcs/RFC-0001-v1-mvp.html</code>), ABI wire specs, ADRs, <code>MORNING_REPORT.md</code>, <code>push-checklist.sh</code>, <code>run-bare-metal-test.sh</code>. Zero binary bloat!</td>
+      </tr>
+      <tr>
+        <td><code>~/gh/g-0s/g-0s.github.io</code></td>
+        <td><em>(Pages binary registry)</em></td>
+        <td>—</td>
+        <td>Matches <code>0SFS/0SFS.github.io</code>. Hosts signed prebuilt component binaries + manifests under <code>/pkg/</code> (tested locally via <code>g-0s-forge serve</code> overnight; pushed only after human review).</td>
+      </tr>
+      <tr>
+        <td><code>~/gh/g-0s/abi</code></td>
+        <td><code>g-0s-abi</code></td>
+        <td>&le;600 LOC</td>
+        <td>Shared <code>#![no_std]</code> contract: <code>BootInfo</code>, <code>CrashLogHeader</code>, 14 syscall wrappers, <code>CapId</code>, <code>CapRights</code>, SPSC ring header, structured log IDs, and compile-time <code>.g-0s.meta</code> ABI hash macro.</td>
+      </tr>
+      <tr>
+        <td><code>~/gh/g-0s/kernel</code></td>
+        <td><code>g-0s-kernel</code></td>
+        <td>&le;3,000 LOC core + &le;600/arch</td>
+        <td>Zero-heap capability microkernel. Submodules: <code>cap</code>, <code>ipc</code>, <code>mm</code>, <code>sched</code>, <code>irq</code>, <code>task</code>, <code>crashlog</code>, plus thin HAL backends: <code>arch/aarch64</code>, <code>arch/x86_64</code> (incl. WDT + ACPI reset), <code>arch/riscv64</code>.</td>
+      </tr>
+      <tr>
+        <td><code>~/gh/g-0s/sim</code></td>
+        <td><code>g-0s-sim</code></td>
+        <td>&le;1,500 LOC</td>
+        <td>Tier 1 Deterministic Simulation Testing (DST), mock hardware (<code>MockHal</code>, <code>MockMmio</code>, <code>MockNvme</code>, <code>MockGop</code>), and Tier 2 in-process multi-service OS harness (runs <code>init</code> + drivers + UI natively on macOS).</td>
+      </tr>
+      <tr>
+        <td><code>~/gh/g-0s/forge</code></td>
+        <td><code>g-0s-forge</code>,<br><code>g-0s-uefi-stub</code></td>
+        <td>&le;1,500 LOC + &le;450 stub</td>
+        <td>CLI assembler, signed binary fetcher/verifier, local HTTP registry server (<code>forge serve</code>), <code>.g-0s.meta</code> hash gate, flat <code>g-0s.img</code> packer, tiered runner (<code>T0..T4</code>), LAN SSH <code>x86_64</code> KVM driver (T3b), SBM OTA deployer + telemetry collector (T4), and DWARF PC symbolicator.</td>
+      </tr>
+      <tr>
+        <td><code>~/gh/g-0s/oracles</code></td>
+        <td><code>g-0s-oracles</code></td>
+        <td>&le;1,000 LOC</td>
+        <td><strong>Locked verifier:</strong> <code>budgets.toml</code> ratchet (<code>unsafe</code> count, binary sizes, LOC ceilings, perf targets), 6 security/recovery/rollback trap tests, and NASA static lint checker.</td>
+      </tr>
+      <tr>
+        <td><code>~/gh/g-0s/base</code></td>
+        <td><code>g-0s-init</code>, <code>drv-serial</code>, <code>drv-gop</code>, <code>drv-virtio-blk</code>, <code>drv-nvme</code>, <code>drv-xhci</code>, <code>svc-usb-core</code>, <code>drv-hid</code>, <code>ui-sbm</code></td>
+        <td>&le;1,000 LOC <em>each</em></td>
+        <td>Phase-1 workspace of independent, isolated userspace ELF components. Each crate has its own Tier 1 mock tests and compiles as a standalone ELF.</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="s5">
+  <h2>5. Target Architecture &amp; Dual-Target Strategy</h2>
+  <p><strong>Crucial distinction:</strong> <code>g-0s</code> is <em>NOT</em> targeting bare-metal Apple Silicon in V1. It combines the fanless M5 Air's native speed with generic <code>aarch64</code> HVF locally and your LAN <code>x86_64</code> laptop's real silicon + KVM:</p>
+
+  <table>
+    <thead>
+      <tr><th>Target</th><th>Role in V1</th><th>M5 MacBook Air Execution</th><th>LAN x86 Laptop / CI Execution</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong><code>x86_64</code> UEFI</strong><br>(Real laptop + OVMF KVM)</td>
+        <td><strong>Primary real bare-metal deployment target</strong> (PCs/laptops via <code>sbm-uefi</code>)</td>
+        <td>Tier 0 native cross-compile (~0.4 s) + Tier 1/2 host tests. <strong>Never TCG-emulated locally.</strong></td>
+        <td><strong>Tier 3b:</strong> LAN SSH <code>qemu-system-x86_64 -enable-kvm</code> (~0.5 s).<br><strong>Tier 4:</strong> Bare-metal SBM one-shot OTA on real x86 silicon (ready for morning run!).</td>
+      </tr>
+      <tr>
+        <td><strong>Generic <code>aarch64</code> UEFI</strong><br>(<code>qemu-system-aarch64 -M virt -accel hvf</code> + EDK2 ARM64)</td>
+        <td><strong>Fastest local real-MMU VM loop</strong> + secondary real hardware target (ARM64 UEFI boards/SBCs)</td>
+        <td>Tiers 0, 1, 2, <strong>and 3a (native Apple HVF, ~400 ms, minimal watts, offline-capable)</strong></td>
+        <td>CI ARM64 + real ARM64 UEFI devices</td>
+      </tr>
+      <tr>
+        <td><strong><code>riscv64</code> UEFI</strong></td>
+        <td>HAL architecture sanity check (prevents x86/ARM assumptions leaking into core)</td>
+        <td>Tier 0 cross-compile check (stub HAL in V1, full HAL in V1.1)</td>
+        <td>Tier 4 CI</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>4-Layer System Stack</h3>
+<pre><code>┌─────────────────────────────────────────────────────────────────────────────┐
+│ Layer 3: Recovery UI &amp; Future Portable Apps (V1: native ELF; V1.1: AOT WASI)│
+│   [ui-sbm (existing no_std sbm-gfx + sbm-recovery-ui)]   [future: svc-rc]   │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ Layer 2: Isolated Native ELF System Components (Separate MMU Spaces)        │
+│   [g-0s-init / Supervisor]  [drv-gop]  [drv-serial]  [drv-virtio-blk]       │
+│   [drv-nvme]  [drv-xhci]  [svc-usb-core]  [drv-hid]                         │
+│   * Least-privilege CapTable; crash &rarr; Supervisor restarts in &lt;5 ms *        │
+├──────────────────────── Frozen g-0s-abi (14 Syscalls) ──────────────────────┤
+│ Layer 1: g-0s-kernel (&le;3k LOC Rust, Zero Runtime Heap)                      │
+│   [Space/MMU]  [CapTable + Inline CDT]  [Scheduler]  [IPC/Shmem]  [IRQs]    │
+├──────────────────────── Thin Per-Arch HAL Trait ────────────────────────────┤
+│ Layer 0: Boot Handoff (sbm-uefi load_exact OR g-0s-uefi-stub)               │
+│   ExitBootServices() &rarr; Higher-Half Paging &rarr; BootInfo + Init Bundle in RAM   │
+└─────────────────────────────────────────────────────────────────────────────┘</code></pre>
+</section>
+
+<section id="s6">
+  <h2>6. Frozen Contract: Boot Handoff, Crash Ring &amp; Metadata (<code>~/gh/g-0s/abi</code>)</h2>
+  <p><code>g-0s-kernel</code> never invokes UEFI Boot Services. Either <code>sbm-uefi</code> (directly via <code>load_exact</code>) or <code>g-0s-uefi-stub</code> loads <code>g-0s.img</code> into RAM, verifies its Ed25519 signature + SHA-256, reserves the optional 64 KiB warm-reset crash ring, consumes any one-shot trial flag, calls <code>ExitBootServices()</code>, establishes identity + higher-half direct-map page tables, and jumps to <code>kernel_main(boot_info: *const BootInfo)</code>.</p>
+
+<pre><code>pub const BOOT_MAGIC: u64 = 0x472D_3053_424F_4F54; // ASCII "G-0SBOOT"
+pub const ABI_MAJOR: u16 = 0;
+pub const ABI_MINOR: u16 = 1;
+
+// BootInfo.boot_flags bits:
+pub const BOOT_FLAG_TRIAL_HIL: u32     = 1 &lt;&lt; 0; // One-shot bare-metal OTA trial
+pub const BOOT_FLAG_AUTOTEST_EXIT: u32 = 1 &lt;&lt; 1; // Run oracles then poweroff/reboot
+pub const BOOT_FLAG_WATCHDOG_REQ: u32  = 1 &lt;&lt; 2; // Kernel must arm hardware WDT immediately
+
+#[repr(C)]
+pub struct BootInfo {
+    pub magic: u64,                  // Must equal BOOT_MAGIC
+    pub abi_major: u16,              // Must equal ABI_MAJOR
+    pub abi_minor: u16,              // Must be &gt;= ABI_MINOR
+    pub arch: u32,                   // 1 = AArch64, 2 = X86_64, 3 = RiscV64
+    pub boot_flags: u32,             // Bitmask of BOOT_FLAG_*
+    pub watchdog_timeout_s: u16,     // Hardware WDT timeout in seconds (e.g., 15; 0 = off)
+    pub _reserved: u16,
+    pub hhdm_offset: u64,            // Higher-Half Direct Map virtual base
+    pub mem_map_ptr: u64,            // Physical addr of MemRegion array
+    pub mem_map_len: u32,
+    pub hw_table_kind: u32,          // 1 = ACPI_RSDP, 2 = DTB
+    pub hw_table_phys: u64,          // Physical addr of RSDP or Flattened DTB
+    pub framebuffer: FramebufferInfo,// phys_addr, width, height, stride, pixel_format
+    pub init_bundle_phys: u64,       // Flat read-only archive of ELF components + manifest
+    pub init_bundle_len: u64,
+    pub crash_log_phys: u64,         // Physical addr of 64 KiB warm-reset telemetry ring (0 = none)
+    pub crash_log_len: u32,          // Ring buffer length in bytes (default 65536)
+    pub _pad: u32,
+    pub boot_id: u64,                // Monotonic/random ID correlating OTA push &lt;-&gt; telemetry
+    pub tsc_or_cntfrq_hz: u64,       // Hardware monotonic timer frequency
+    pub entropy_seed: [u8; 32],      // Seeded via UEFI RNG before ExitBootServices
+}</code></pre>
+
+  <h3>Warm-Reset RAM &amp; Raw-Partition Telemetry Header (<code>CrashLogHeader</code>)</h3>
+<pre><code>pub const CRASH_LOG_MAGIC: [u8; 8] = *b"G-0SLOG1";
+
+#[repr(C)]
+pub struct CrashLogHeader {
+    pub magic: [u8; 8],        // Must equal CRASH_LOG_MAGIC
+    pub boot_id: u64,          // Copied from BootInfo.boot_id
+    pub write_offset: u32,     // Bytes of UTF-8 JSONL payload written after header
+    pub flags: u32,            // bit 0 = CLEAN_EXIT, bit 1 = FAULT_CAPTURED, bit 2 = TRUNCATED
+    pub payload_crc32: u32,    // CRC32C of payload[..write_offset]
+    pub header_crc32: u32,     // CRC32C of preceding header fields
+} // Immediately followed by UTF-8 JSONL records</code></pre>
+
+  <h3>Mandatory ELF ABI Metadata Section (<code>.g-0s.meta</code>)</h3>
+<pre><code>#[repr(C)]
+pub struct ComponentMeta {
+    pub magic: [u8; 8],         // *b"G-0SMETA"
+    pub abi_major: u16,
+    pub abi_minor: u16,
+    pub arch: u32,
+    pub abi_schema_hash: u64,   // Compile-time hash of syscall &amp; IPC wire layout
+    pub required_caps: u32,     // Declared capability bitmask (for static audit)
+    pub max_ram_pages: u32,     // Declared memory ceiling
+}</code></pre>
+  <p><strong>Invariant:</strong> Both <code>g-0s-forge</code> (at Tier 0 pack time, ~2 ms) and <code>g-0s-init</code> (at boot time) MUST reject any component whose <code>abi_schema_hash</code> does not match the kernel's hash.</p>
+</section>
+
+<section id="s7">
+  <h2>7. Capability Model, Dual-Path IPC &amp; 14 Syscalls</h2>
+  <p>Every address space (<code>Space</code>) owns a fixed-size <code>CapTable</code> (default 256 slots, carved from caller-donated kernel frames—zero runtime heap). Each <code>CapSlot</code> stores its object pointer, rights bitmask, and inline <code>cdt_parent</code> / <code>cdt_next</code> / <code>cdt_prev</code> indices (<code>u32</code>) so capability derivation and recursive revocation require <strong>zero dynamic allocation</strong>.</p>
+
+  <h3>Capability Object Types</h3>
+  <ul>
+    <li><code>MemoryCap</code> — Physical frame range + rights (<code>READ | WRITE | EXEC | MMIO | DMA</code>). W^X enforced unconditionally: <code>WRITE | EXEC</code> is always rejected.</li>
+    <li><code>SpaceCap</code> — Isolated virtual address space (page table root + <code>CapTable</code>).</li>
+    <li><code>ThreadCap</code> — Schedulable execution context bound to a <code>SpaceCap</code> with a priority/budget class.</li>
+    <li><code>EndpointCap</code> — Synchronous register-IPC channel (<code>SEND | RECV | GRANT</code>).</li>
+    <li><code>NotifyCap</code> — Asynchronous 64-bit signal word (for lock-free shared-memory ring wakeups &amp; IRQs).</li>
+    <li><code>IrqCap</code> — Bound hardware interrupt line routed into a <code>NotifyCap</code> bit.</li>
+    <li><code>IoPortCap</code> — <em>(<code>x86_64</code> only)</em> Restricted legacy I/O port range.</li>
+  </ul>
+
+  <h3>Dual-Path IPC Rules (Anti-Deadlock, Zero-Copy)</h3>
+  <ol>
+    <li><strong>Control Path (Register IPC):</strong> <code>sys_ipc_call</code> transfers up to <strong>6 &times; <code>u64</code> registers (48 bytes)</strong> plus up to <strong>2 <code>CapId</code> transfers</strong> directly in registers—zero copies, zero heap.</li>
+    <li><strong>Strictly Non-Blocking Replies:</strong> <code>sys_ipc_reply_recv</code> sends a reply <strong>without ever blocking</strong> on a dead or slow client; if the caller vanished or timed out, the reply drops cleanly so no untrusted app can DoS a system driver.</li>
+    <li><strong>Data Path (Lock-Free Shared-Memory SPSC Rings):</strong> Bulk I/O (NVMe blocks, USB HID events, framebuffer dirty rects) passes through a shared <code>MemoryCap</code> containing a standard cache-line-aligned <code>RingHeader</code> (defined in <code>g-0s-abi</code>) with atomic <code>head</code>/<code>tail</code> indices + <code>sys_notify</code> wakeups only on empty/full transitions.</li>
+  </ol>
+
+  <h3>Complete Frozen Syscall Table (14 Syscalls)</h3>
+  <table>
+    <thead>
+      <tr><th>#</th><th>Syscall</th><th>Arguments &amp; Behavior</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>0</td><td><code>sys_yield()</code></td><td>Yield current thread's remaining time slice.</td></tr>
+      <tr><td>1</td><td><code>sys_clock_now() -&gt; u64</code></td><td>Monotonic nanoseconds since boot (fast path via arch counter / read-only vDSO page).</td></tr>
+      <tr><td>2</td><td><code>sys_ipc_call(ep, msg[6], caps[2], timeout_ns)</code></td><td>Synchronous RPC send + block for reply with bounded timeout.</td></tr>
+      <tr><td>3</td><td><code>sys_ipc_reply_recv(ep, reply[6], caps[2])</code></td><td>Non-blocking reply to previous caller + wait for next incoming request.</td></tr>
+      <tr><td>4</td><td><code>sys_notify(notify_cap, bits)</code></td><td>Non-blocking atomic bitwise OR into notification word; wakes waiter (also acks bound <code>IrqCap</code>).</td></tr>
+      <tr><td>5</td><td><code>sys_wait(notify_cap, timeout_ns) -&gt; u64</code></td><td>Block until notification word &ne; 0 or timeout; atomically swaps word to 0.</td></tr>
+      <tr><td>6</td><td><code>sys_cap_derive(src, dst_slot, rights_mask)</code></td><td>Mint new capability with equal or strictly reduced rights; linked inline in CDT.</td></tr>
+      <tr><td>7</td><td><code>sys_cap_revoke(cap)</code></td><td>Revoke capability and all CDT descendants; clean up unreferenced mappings.</td></tr>
+      <tr><td>8</td><td><code>sys_mem_map(space_cap, mem_cap, vaddr, flags)</code></td><td>Map physical frames into target address space (enforces W^X and alignment).</td></tr>
+      <tr><td>9</td><td><code>sys_mem_unmap(space_cap, vaddr, pages)</code></td><td>Unmap virtual pages and shoot down TLB.</td></tr>
+      <tr><td>10</td><td><code>sys_mem_dma_addr(mem_cap) -&gt; u64</code></td><td>Returns DMA bus/physical address for a <code>MemoryCap</code> bearing the <code>DMA</code> right.</td></tr>
+      <tr><td>11</td><td><code>sys_space_create(budget_mem, fault_ep)</code></td><td>Create new isolated <code>SpaceCap</code> carved from caller-donated kernel pool memory.</td></tr>
+      <tr><td>12</td><td><code>sys_thread_create(space_cap, budget_mem, entry, sp, arg, prio)</code></td><td>Create a suspended thread inside a <code>SpaceCap</code> using caller-donated frames.</td></tr>
+      <tr><td>13</td><td><code>sys_thread_ctrl(thread_cap, op, arg)</code></td><td>Operations: <code>START</code>, <code>SUSPEND</code>, <code>SET_PRIO</code>, <code>KILL</code>, <code>READ_FAULT_REGS</code>, <code>SYS_RESET</code> (privileged cap only).</td></tr>
+    </tbody>
+  </table>
+  <p><em>Early Bring-Up Note:</em> During M0 only, syscall <code>0xFF</code> may emit a 4-byte structured debug code behind <code>#[cfg(feature = "early-serial")]</code>.</p>
+
+  <div class="callout">
+    <strong class="label">Honest Staged IOMMU Boundary (V1 vs V2)</strong>
+    <p>Full Intel VT-d / AMD-Vi / ARM SMMUv3 drivers are NOT stuffed into the &le;3k LOC kernel in V1. Components granted the <code>DMA</code> right (<code>drv-nvme</code>, <code>drv-xhci</code>) are explicitly documented in the V1 DMA-trusted perimeter (still MMU-isolated against accidental CPU memory bugs and restartable on crash). <code>sys_mem_dma_addr</code> returns physical addresses in V1 and upgrades cleanly to IOMMU-mapped IOVAs in V2—with zero ABI break.</p>
+  </div>
+</section>
+
+<section id="s8">
+  <h2>8. 0SFS Binary Composition &amp; Supply-Chain Security (<code>~/gh/g-0s/forge</code> + <code>~/gh/g-0s/g-0s.github.io</code>)</h2>
+  <p><code>g-0s/forge</code> brings the 0SFS workflow to bare-metal OS dev: clone <strong>one</strong> repo, edit code, and let <code>g-0s-forge</code> stitch that single freshly compiled binary with cached signed prebuilt binaries for every other component.</p>
+
+  <h3>Declarative Profile Format (<code>profiles/sbm-recovery.toml</code>)</h3>
+<pre><code>[system]
+arch = "x86_64" # or "aarch64"
+registry = "https://g-0s.github.io/pkg" # Overnight local test: "http://127.0.0.1:8787/pkg"
+signing_pubkey = "ed25519:..."          # Pinned dev/release Ed25519 key
+
+[components]
+kernel         = { version = "0.1.0", sha256 = "..." }
+init           = { version = "0.1.0", sha256 = "..." }
+drv-serial     = { version = "0.1.0", sha256 = "..." }
+drv-gop        = { version = "0.1.0", sha256 = "..." }
+drv-virtio-blk = { version = "0.1.0", sha256 = "..." }
+drv-nvme       = { path = "." } # &lt;-- Local override: ONLY repo compiled!
+ui-sbm         = { version = "0.1.0", sha256 = "..." }</code></pre>
+
+  <h3>Flat Init Bundle (<code>g-0s.img</code>) &amp; Local Overnight Proof</h3>
+  <ul>
+    <li><strong>Deterministic Flat Archive:</strong> 64-byte header (magic, version, total bytes, Ed25519 signature, component count) followed by 4 KiB-aligned entries (component name, ELF bytes, declarative capability wiring record). Zero filesystem driver or decompression needed at boot.</li>
+    <li><strong>Hard Pack-Time Checks (~2 ms):</strong> <code>g-0s-forge</code> verifies (1) SHA-256 + Ed25519 signatures for all fetched binaries, (2) identical <code>abi_schema_hash</code> in every ELF's <code>.g-0s.meta</code> section, and (3) ELF size ceilings from <code>~/gh/g-0s/oracles/budgets.toml</code>.</li>
+    <li><strong>Local Overnight Proof (No GitHub Push Needed):</strong> In Phase 4, publish signed ELFs + manifests into <code>~/gh/g-0s/g-0s.github.io/pkg/</code>, serve them locally with <code>g-0s-forge serve --root ~/gh/g-0s/g-0s.github.io</code>, and prove in a clean temp directory containing ONLY <code>ui-sbm</code> that <code>g-0s-forge run</code> fetches, verifies, packs, and boots ARM64 HVF in <strong>&lt;1 second</strong>.</li>
+  </ul>
+</section>
+
+<section id="s9">
+  <h2>9. Minimum-Joules Tiered Verification Pyramid (<code>~/gh/g-0s/sim</code> + <code>~/gh/g-0s/forge</code>)</h2>
+  <p>All verification runs through <code>g-0s-forge test --tier &lt;0|1|2|3a|3b|4&gt;</code>. Every tier emits structured JSONL to stdout and exits non-zero immediately on failure.</p>
+
+  <table>
+    <thead>
+      <tr><th>Tier</th><th>Runs On</th><th>Time / Energy</th><th>What It Proves</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>T0</strong><br>Static &amp; Contracts</td>
+        <td>M5 local</td>
+        <td>~50 ms / ~0.05 J</td>
+        <td><code>cargo check</code> across <code>aarch64</code>, <code>x86_64</code>, <code>riscv64</code>; NASA Clippy rules; LOC ceilings; <code>unsafe</code> ratchet; <code>.g-0s.meta</code> hash parity; ELF size caps; zero <code>core::fmt</code> in release drivers.</td>
+      </tr>
+      <tr>
+        <td><strong>T1</strong><br>Native DST &amp; Mock HW</td>
+        <td>M5 local (ARM64 native)</td>
+        <td>~30–150 ms / ~0.1 J</td>
+        <td>Runs real kernel logic (<code>CapTable</code> CDT, scheduler, page-table math, SPSC rings) and driver state machines against <code>MockHal</code>/<code>MockMmio</code>/<code>MockNvme</code> in <code>g-0s/sim</code> across <strong>10,000 seeded fault/IRQ/OOM DST runs</strong> in &lt;0.5 s.</td>
+      </tr>
+      <tr>
+        <td><strong>T2</strong><br><code>g-0s/sim</code> OS Harness</td>
+        <td>M5 local (ARM64 native)</td>
+        <td>~150 ms / ~0.3 J</td>
+        <td>Runs real <code>g-0s-init</code> + <code>drv-*</code> + <code>ui-sbm</code> together in one host process (swapping only <code>SyscallBackend</code> to host threads/channels). Proves end-to-end IPC, crash recovery, and UI frames with native backtraces &amp; Miri—zero VM.</td>
+      </tr>
+      <tr>
+        <td><strong>T3a</strong><br>ARM64 Micro-QEMU</td>
+        <td>M5 local (Apple HVF)</td>
+        <td>~400 ms / ~1.5 J</td>
+        <td>Boots real <code>g-0s.img</code> (<code>aarch64</code>) under headless QEMU + HVF + EDK2 ARM64 (5 s hard timeout, PSCI auto-shutdown). Verifies real MMU traps, GICv3 IRQs, isolation oracles, and JSONL telemetry offline.</td>
+      </tr>
+      <tr>
+        <td><strong>T3b</strong><br>LAN x86 KVM</td>
+        <td>x86 laptop via LAN SSH</td>
+        <td>~500 ms / 0 W emulation on M5</td>
+        <td>M5 cross-compiles <code>x86_64</code> <code>g-0s.img</code> (~0.4 s) &rarr; streams 2 MB via SSH to x86 laptop &rarr; runs headless <code>qemu-system-x86_64 -enable-kvm</code> + OVMF &rarr; returns JSONL + symbolicated faults. <em>(Run overnight only if non-interactive SSH to <code>x86-hil</code> is already configured &amp; reachable.)</em></td>
+      </tr>
+      <tr>
+        <td><strong>T4</strong><br>Bare-Metal SBM OTA</td>
+        <td>x86 laptop (real silicon)</td>
+        <td>~15 s / real hardware</td>
+        <td>One-shot signed OTA trial boot on the real x86 laptop via <code>sbm-uefi</code> with hardware watchdog fallback + real NVMe/xHCI/GOP verification. <strong>Do NOT forcibly reboot the physical x86 laptop unattended overnight</strong>—prepare every artifact, kernel path, and <code>run-bare-metal-test.sh</code> so the maintainer runs T4 first thing in the morning!</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>Self-Diagnosing Kernel Telemetry Format (Built for Autonomous Agents)</h3>
+<pre><code>{"event":"boot_phase","phase":"init_ready","arch":"x86_64","mode":"bare_metal_hil","us":9140,"ram_used_kb":640}
+{"event":"oracle","name":"wx_violation_trap","status":"pass","cycles":390}
+{"event":"fault","task":"drv-nvme","cause":"write_ro_page","pc":"0x400018a4","fault_addr":"0x40009000","restarted_us":1820}
+{"event":"summary","status":"pass","boot_to_ui_us":21400,"ipc_rt_cycles":540,"img_bytes":1684000}</code></pre>
+  <p><code>g-0s-forge</code> intercepts any <code>"event":"fault"</code> line, resolves <code>pc</code> via DWARF/<code>addr2line</code> against local debug symbols on the M5, and hands the agent the exact <code>file.rs:line</code> automatically.</p>
+</section>
+
+<section id="s10">
+  <h2>10. x86 Laptop HIL: LAN KVM (T3b) &amp; SBM One-Shot OTA (T4)</h2>
+  <p>The maintainer's secondary <code>x86_64</code> laptop serves as both the Tier 3b KVM node and the Tier 4 bare-metal Hardware-in-the-Loop (HIL) target, configured locally in <code>~/.config/g-0s/hil.toml</code>.</p>
+
+  <h3>x86 Laptop Partition Layout (Slot A / Trial Slot B / Telemetry)</h3>
+  <table>
+    <thead>
+      <tr><th>Partition</th><th>Size / Format</th><th>Role</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>ESP</strong></td><td>100 MiB / FAT32</td><td>Holds <code>sbm-uefi</code> (1–3 MB) + tiny state files. Fits inside Windows' default 100 MiB ESP.</td></tr>
+      <tr><td><strong>Slot A (Known-Good)</strong></td><td>Existing Arch Linux</td><td>Default boot target. Runs Wi-Fi/LAN SSH daemon, <code>qemu-system-x86_64</code> + KVM (for Tier 3b), and the tiny <code>g-0s-hil-agent</code> OTA receiver script.</td></tr>
+      <tr><td><strong>Slot B (Trial OTA)</strong></td><td>16 MiB / Raw GPT Type</td><td>Raw block partition holding the latest signed <code>g-0s.img</code> pushed from the M5 (no filesystem driver required in <code>sbm-uefi</code>).</td></tr>
+      <tr><td><strong><code>g-0s-log</code></strong></td><td>64 KiB / Raw GPT Type</td><td>Dedicated raw telemetry partition holding <code>CrashLogHeader</code> + JSONL output from the most recent Tier 4 bare-metal run.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>End-to-End Bare-Metal OTA Flow (<code>g-0s-forge test --tier 4 --remote x86-hil</code>)</h3>
+<pre><code>[M5 Air] cross-compiles x86_64 g-0s.img (&le;2.5 MB, Ed25519 signed, fresh boot_id)
+   │ 1. SSH push g-0s.img &rarr; x86 laptop Slot A writes raw Slot B + sets sbm_trial_once=1
+   │ 2. Slot A triggers `systemctl reboot`
+   ▼
+[x86 Laptop — sbm-uefi]
+   │ 3. Sees sbm_trial_once=1 &rarr; IMMEDIATELY clears sbm_trial_once=0 BEFORE boot!
+   │ 4. Reads raw Slot B into RAM, verifies Ed25519 signature, reserves 64 KiB crash_log_phys
+   │ 5. Sets BootInfo { boot_flags: TRIAL_HIL | AUTOTEST_EXIT | WATCHDOG_REQ, watchdog_timeout_s: 15 }
+   │ 6. Calls ExitBootServices() &rarr; jumps to g-0s-kernel
+   ▼
+[x86 Laptop — Bare-Metal g-0s-kernel]
+   │ 7. First 20 instructions of arch/x86_64: arms hardware watchdog (15 s)
+   │    (ACPI WDAT primary, Intel iTCO or AMD SP5100 fallback — NEVER relies on UEFI WDT!)
+   │ 8. Runs hardware oracles + ui-sbm frame test; writes JSONL into crash_log_phys AND g-0s-log
+   │ 9. Triggers clean ACPI reset (FADT reset reg / 0xCF9)
+   │    * If kernel hangs: 15 s hardware watchdog hard-resets laptop automatically *
+   │    * If kernel triple-faults: CPU hard-resets automatically *
+   ▼
+[x86 Laptop — sbm-uefi Recovery Pass]
+   │ 10. Checks crash_log_phys for valid G-0SLOG1 magic+CRC32 &rarr; persists to g-0s-log if present
+   │ 11. sbm_trial_once is 0 &rarr; boots Slot A (Arch Linux) cleanly
+   ▼
+[M5 Air] polls SSH until Slot A returns (timeout 45 s) &rarr; pulls g-0s-log JSONL &rarr; symbolicates PCs!</code></pre>
+
+  <div class="callout warn">
+    <strong class="label">3 Mandatory Bare-Metal Survival Rules</strong>
+    <ol>
+      <li><strong><code>BS-&gt;SetWatchdogTimer()</code> dies at <code>ExitBootServices()</code>:</strong> Firmware disables UEFI's software watchdog automatically when boot services exit. Post-exit hang protection MUST use a real hardware watchdog (<code>arch/x86_64/wdt.rs</code>: ACPI <code>WDAT</code> first, fallback to Intel <code>iTCO</code> or AMD <code>SP5100</code> WDT, &le;150 LOC).</li>
+      <li><strong>Clear <code>sbm_trial_once</code> BEFORE jumping:</strong> Guaranteeing strict one-shot semantics ensures no broken kernel commit can ever boot-loop the laptop.</li>
+      <li><strong>Telemetry Redundancy:</strong> Write JSONL to BOTH <code>crash_log_phys</code> (warm-reset RAM ring for early M0/M1 faults) AND raw <code>g-0s-log</code> partition via <code>drv-nvme</code> (M2+). Include <code>g-0s-forge hil-probe</code> to test BIOS warm-reset RAM retention once on the laptop, plus optional <strong>xHCI DbC</strong> (USB3 Debug Capability over a USB cable straight to the M5, ~200 LOC) as an early-boot live serial fallback.</li>
+    </ol>
+  </div>
+
+  <h3>Optional Zero-SSD-Wear Mode: UEFI HTTP RAM-Boot</h3>
+  <p>When connected via Ethernet (or a UEFI-supported USB-Ethernet dongle such as RTL8153/AX88179), <code>g-0s-forge serve</code> hosts <code>g-0s.img</code> over LAN HTTP and <code>sbm-uefi</code> pulls it via <code>EFI_HTTP_PROTOCOL</code> directly into RAM—zero SSD writes and no Linux reboot between consecutive bare-metal runs.</p>
+</section>
+
+<section id="s11">
+  <h2>11. Autonomous Recursive Self-Improvement &amp; Locked Oracles (<code>~/gh/g-0s/oracles</code>)</h2>
+  <p><code>~/gh/g-0s/oracles</code> enforces a one-way ratchet so autonomous coding iterations safely improve latency, size, and safety without reward hacking:</p>
+
+  <h3><code>~/gh/g-0s/oracles/budgets.toml</code> (Initial V1 Ceilings)</h3>
+<pre><code>[loc_ceilings]
+kernel_core = 3000
+arch_hal = 600
+userspace_component = 1000
+
+[unsafe_ratchet]
+# Agents may LOWER these numbers; NEVER raise them autonomously.
+kernel_core_max_blocks = 25
+arch_aarch64_max_blocks = 20
+arch_x86_64_max_blocks = 28      # Includes hardware WDT + ACPI reset leaf
+userspace_driver_max_blocks = 12 # MMIO/DMA drivers only; pure services = 0
+
+[binary_size_bytes]
+kernel_elf_max = 98304           # 96 KiB
+init_elf_max = 49152             # 48 KiB
+driver_elf_max = 49152           # 48 KiB each
+total_v1_img_max = 2621440       # 2.5 MiB total (vs 160 MiB Linux sbm-core!)
+
+[performance_targets]
+aarch64_hvf_boot_to_ui_us_max = 50000 # &lt;50 ms
+x86_kvm_boot_to_ui_us_max = 50000     # &lt;50 ms
+ipc_roundtrip_cycles_max = 1200
+driver_restart_us_max = 5000          # &lt;5 ms live recovery</code></pre>
+
+  <h3>Mandatory Oracles (6 Locked Tests)</h3>
+  <ol>
+    <li><strong><code>oracle_kernel_read_trap</code> (T2/T3a/T3b/T4):</strong> Unprivileged task attempts to read higher-half kernel RAM &rarr; MUST trigger hardware page fault, never leak data, and cleanly trap.</li>
+    <li><strong><code>oracle_wx_enforcement</code> (T1/T2/T3a/T3b):</strong> Task requests <code>WRITE | EXEC</code> via <code>sys_mem_map</code> &rarr; MUST fail with <code>Err(InvalidRights)</code>.</li>
+    <li><strong><code>oracle_forged_cap</code> (T1/T2/T3a/T3b):</strong> Task invokes syscalls with forged or revoked descendant <code>CapId</code> &rarr; MUST fail with <code>Err(InvalidCap)</code>.</li>
+    <li><strong><code>oracle_ipc_dos_immunity</code> (T1/T2/T3a/T3b):</strong> Malicious client calls a server and hangs/dies without reading reply &rarr; server MUST stay responsive to a second client within 100 &mu;s.</li>
+    <li><strong><code>oracle_driver_crash_recovery</code> (T2/T3a/T3b/T4):</strong> Deliberately fault <code>drv-nvme</code> / <code>drv-virtio-blk</code> mid-read &rarr; <code>g-0s-init</code> MUST restart it in &lt;5 ms while <code>drv-gop</code> frames continue uninterrupted.</li>
+    <li><strong><code>oracle_ota_trial_rollback</code> (T4 Bare-Metal HIL + Simulated T1/T3a Fault-Reset Test):</strong> Push a deliberate infinite-loop/faulting Trial-Once <code>g-0s.img</code> &rarr; hardware watchdog (15 s) or CPU triple-fault resets cleanly back into Slot A and returns fault telemetry with zero human touch. *(Prove the trial-flag clear + crash-ring persistence logic at T1/T3a overnight; leave bare-metal laptop execution ready in <code>run-bare-metal-test.sh</code>.)*</li>
+  </ol>
+
+  <h3>Autonomous Optimization Loop Protocol</h3>
+  <p>Once M3 passes all correctness oracles, if overnight budget/time remains, run disciplined self-improvement passes: (1) Pick one metric in <code>budgets.toml</code> (boot time, IPC cycles, binary size, <code>unsafe</code> count, or DST coverage); (2) Edit strictly within one repo; (3) Run T0 &rarr; T1 &rarr; T2 &rarr; T3a (and T3b if available); (4) Keep commit ONLY if 100% of oracles pass and the metric strictly improves with zero regressions; (5) Tighten <code>budgets.toml</code> downward to lock in the win.</p>
+</section>
+
+<section id="s12">
+  <h2>12. Autonomous Overnight Build Plan (Phases 0–4 Straight Through to Ready-for-HW)</h2>
+  <p><strong>Execute continuously without pausing for approval.</strong> Make clean, atomic local git commits (zero AI attribution!) at every passing sub-milestone so the maintainer has a crystal-clear git history to inspect in the morning.</p>
+
+  <h3>Phase 0 — Local Workspace &amp; Harness Bootstrap</h3>
+  <ol>
+    <li>Create <code>~/gh/g-0s/</code> and initialize all 9 local git repos (<code>git init -b main</code>): <code>.github</code>, <code>docs</code>, <code>g-0s.github.io</code>, <code>abi</code>, <code>kernel</code>, <code>sim</code>, <code>forge</code>, <code>oracles</code>, <code>base</code>. <strong>Do NOT run <code>git push</code> or <code>gh repo create</code>.</strong></li>
+    <li>Inspect local <code>~/gh/0SFS</code> or read-only <code>0SFS/.github</code> (and read-only <code>g-ai-org</code> if accessible) to populate <code>~/gh/g-0s/.github</code> with <code>LICENSE</code> (<code>AGPL-3.0</code>), <code>CONTRIBUTING.md</code> (explicit no-AI-co-author policy), <code>AGENTS.md</code>, <code>SECURITY.md</code>, and CI workflow templates. Copy <code>LICENSE</code> into each repo root.</li>
+    <li>Copy this specification into <code>~/gh/g-0s/docs/rfcs/RFC-0001-v1-mvp.html</code> and create <code>~/gh/g-0s/oracles/budgets.toml</code> + static NASA/LOC/<code>unsafe</code>/<code>core::fmt</code> checker scripts.</li>
+    <li>Verify M5 toolchain &amp; targets: <code>rustup target add aarch64-unknown-none x86_64-unknown-none riscv64gc-unknown-none aarch64-unknown-uefi x86_64-unknown-uefi</code>, <code>qemu-system-aarch64</code>, and EDK2 ARM64 UEFI firmware. Check non-interactively whether <code>~/.config/g-0s/hil.toml</code> exists and whether T3b LAN KVM is reachable (skip T3b cleanly if absent—never block on prompts).</li>
+  </ol>
+
+  <h3>Phase 1 (Milestone M0) — Frozen ABI, Tier 1 Sim &amp; Dual-Arch Bare Boot</h3>
+  <ol>
+    <li>Implement <code>~/gh/g-0s/abi</code> (<code>BootInfo</code>, <code>CrashLogHeader</code>, 14 syscalls, <code>CapId</code>, <code>RingHeader</code>, <code>ComponentMeta</code> macro with compile-time ABI hash).</li>
+    <li>Implement <code>~/gh/g-0s/forge</code> v0.1: flat <code>g-0s.img</code> packer, Ed25519 dev-key signer/verifier, <code>.g-0s.meta</code> hash gate, <code>g-0s-uefi-stub</code> (building both <code>aarch64-unknown-uefi</code> and <code>x86_64-unknown-uefi</code>), T0–T3a local runner, T3b LAN SSH KVM runner, T4 OTA staging script generator, local HTTP server (<code>forge serve</code>), and DWARF PC symbolicator.</li>
+    <li>Implement <code>~/gh/g-0s/kernel</code> M0: clean <code>Hal</code> trait + <code>arch/aarch64</code> (GICv3/PL011/MMU/PSCI) + <code>arch/x86_64</code> (APIC/COM1/4-level paging/ACPI reset + hardware WDT: ACPI WDAT / iTCO / SP5100) + <code>arch/riscv64</code> (clean compiling stub HAL).</li>
+    <li>Implement <code>~/gh/g-0s/sim</code> Tier 1 unit + DST harness for fixed-pool frame allocator, page-table math, <code>CrashLogHeader</code> CRC32, and <code>BootInfo</code> validation.</li>
+    <li><strong>M0 Gate:</strong> <code>g-0s-forge test --tier 0</code> passes all 3 arches; <code>--tier 1</code> passes; <code>--tier 3a</code> boots <code>aarch64</code> HVF (&lt;500 ms), paints GOP test pattern, writes valid <code>CrashLogHeader</code> + JSONL, and powers off cleanly via PSCI.</li>
+  </ol>
+
+  <h3>Phase 2 (Milestone M1) — MMU Isolation, Capabilities, IPC &amp; Tier 2 Harness</h3>
+  <ol>
+    <li>Implement fixed-pool <code>CapTable</code> with inline CDT links, <code>Space</code>/<code>Thread</code> management, preemptive priority scheduler behind a clean policy trait, and all 14 syscalls inside <code>~/gh/g-0s/kernel</code> (&le;3,000 LOC core).</li>
+    <li>Expand <code>~/gh/g-0s/sim</code> Tier 1 DST to &ge;10,000 seeded randomized fault/revocation/OOM/IPC sequences.</li>
+    <li>Build Tier 2 <code>~/gh/g-0s/sim</code> in-process OS harness (swapping only <code>SyscallBackend</code>) running <code>g-0s-init</code> + userspace components natively on macOS in ~150 ms.</li>
+    <li>Implement <code>base/g-0s-init</code>, <code>base/drv-serial</code>, and <code>base/drv-gop</code> as isolated ELFs communicating over register IPC + SPSC shared-memory rings.</li>
+    <li><strong>M1 Gate:</strong> Oracles 1–4 pass at Tier 1/2 and Tier 3a (M5 HVF), plus Tier 3b if <code>x86-hil</code> is reachable.</li>
+  </ol>
+
+  <h3>Phase 3 (Milestone M2) — Crash-Proof Storage &amp; Input Drivers</h3>
+  <ol>
+    <li>Implement <code>MockNvme</code>, <code>MockVirtioBlk</code>, and <code>MockHid</code> in <code>~/gh/g-0s/sim</code> so all driver state machines pass Tier 1 (&lt;50 ms) before QEMU runs.</li>
+    <li>Implement <code>base/drv-virtio-blk</code> (&le;800 LOC) and <code>base/drv-nvme</code> (&le;1,000 LOC, admin + 1 I/O queue, MSI-X/polling via <code>IrqCap</code> + <code>sys_mem_dma_addr</code>, plus raw <code>g-0s-log</code> flush).</li>
+    <li>Implement decomposed USB input stack in <code>~/gh/g-0s/base</code>: <code>drv-xhci</code> (&le;1,000 LOC), <code>svc-usb-core</code> (&le;1,000 LOC), <code>drv-hid</code> (&le;800 LOC), plus VirtIO-input for QEMU input verification.</li>
+    <li>Implement Supervisor heartbeat + fault-handler restart loop in <code>g-0s-init</code>.</li>
+    <li><strong>M2 Gate:</strong> <code>oracle_driver_crash_recovery</code> passes at Tier 2 and Tier 3a—deliberately faulting storage driver mid-read revives it in <strong>&lt;5 ms</strong> without losing UI frames.</li>
+  </ol>
+
+  <h3>Phase 4 (Milestone M3 — V1 MVP) — SBM Takeover, Local Binary Composition &amp; Hardware-Ready Package</h3>
+  <ol>
+    <li>Inspect <code>~/gh/smart-boot-menu</code> (create local branch <code>feat/g-0s-v1</code>; NEVER touch <code>main</code> or push!). Implement <code>~/gh/g-0s/base/ui-sbm</code> wiring the existing <code>no_std</code> <code>sbm-gfx</code> + <code>sbm-recovery-ui</code> traits onto <code>g-0s-abi</code> (rendering into <code>drv-gop</code>'s shared-memory ring, reading <code>drv-hid</code>/VirtIO input, and enumerating disks via <code>drv-nvme</code>/<code>drv-virtio-blk</code>).</li>
+    <li>In <code>~/gh/smart-boot-menu</code> (branch <code>feat/g-0s-v1</code>), wire signed <code>g-0s.img</code> boot + one-shot <code>sbm_trial_once</code> (cleared BEFORE jump!) + <code>crash_log_phys</code> persistence directly into <code>sbm-uefi</code> via <code>load_exact</code>, replacing the 75 MB Linux recovery UKIs.</li>
+    <li>Build both release signed images: <code>g-0s-aarch64.img</code> (&le;2.5 MB) and <code>g-0s-x86_64.img</code> (&le;2.5 MB), plus the matching <code>sbm-uefi</code> <code>.efi</code> binaries.</li>
+    <li>Populate <code>~/gh/g-0s/g-0s.github.io/pkg/</code> with signed ELFs + manifests, start <code>g-0s-forge serve</code> locally, and prove the <strong>0SFS Single-Repo Dev Loop</strong> from a clean temp checkout of only <code>ui-sbm</code> (&lt;1 s assemble + ARM64 HVF boot).</li>
+    <li>Generate the three morning handoff artifacts in <code>~/gh/g-0s/docs/</code>:
+      <ul>
+        <li><strong><code>MORNING_REPORT.md</code></strong> — Honest telemetry summary (LOC, <code>unsafe</code> counts, ELF sizes, T0–T3b JSONL timings, SBM branch diff summary, any caveats/ADRs).</li>
+        <li><strong><code>push-checklist.sh</code></strong> — Clean, reviewed script for the maintainer to create/push all repos to <code>github.com/g-0s</code> once satisfied.</li>
+        <li><strong><code>run-bare-metal-test.sh</code></strong> — One-command Tier 4 bare-metal OTA / USB test script to boot <code>sbm-uefi</code> &rarr; <code>g-0s-x86_64.img</code> on real hardware tomorrow morning.</li>
+      </ul>
+    </li>
+  </ol>
+</section>
+
+<section id="s13">
+  <h2>13. V1 MVP Definition of Done (Morning Handoff Gates)</h2>
+  <p>The overnight marathon finishes and writes <code>~/gh/g-0s/docs/MORNING_REPORT.md</code> when every box below is backed by real automated JSONL output (never mocked):</p>
+  <ul class="checklist">
+    <li>All 9 local repos exist cleanly inside <code>~/gh/g-0s/*</code> under <code>AGPL-3.0</code>, with zero remote pushes, zero GitHub writes, and zero AI author/co-author trailers in any commit.</li>
+    <li><strong>Tier 0 Green:</strong> Zero compiler/Clippy warnings across <code>aarch64</code>, <code>x86_64</code>, and <code>riscv64</code>; LOC &le; ceilings; <code>unsafe</code> counts &le; <code>budgets.toml</code>; zero <code>core::fmt</code> in release drivers; all <code>.g-0s.meta</code> ABI hashes verified.</li>
+    <li><strong>Tier 1 Green:</strong> &ge;10,000 deterministic DST seeds pass in <code>~/gh/g-0s/sim</code> (kernel + mock NVMe/VirtIO/USB) in &lt;1 second on M5 MBA.</li>
+    <li><strong>Tier 2 Green:</strong> Full <code>g-0s-init</code> + drivers + <code>ui-sbm</code> boot, render frames, and survive injected driver crashes natively on macOS via <code>~/gh/g-0s/sim</code>.</li>
+    <li><strong>Tier 3a Green (M5 HVF):</strong> Signed <code>aarch64</code> <code>g-0s.img</code> (&le;2.5 MB) boots via <code>sbm-uefi</code> / <code>g-0s-uefi-stub</code> to interactive <code>ui-sbm</code> first frame in <strong>&lt;50 ms</strong>, passes Oracles 1–5 + simulated trial-rollback check, and shuts down cleanly via PSCI.</li>
+    <li><strong>x86_64 Hardware-Ready Artifacts Built &amp; Verified:</strong> Signed <code>x86_64</code> <code>g-0s.img</code> (&le;2.5 MB) + updated <code>sbm-uefi</code> (on local branch <code>feat/g-0s-v1</code>) compile clean, pass Tier 3b LAN KVM if <code>x86-hil</code> is reachable, and include verified <code>arch/x86_64/wdt.rs</code> + <code>CrashLogHeader</code> rollback paths.</li>
+    <li><strong>Local 0SFS Binary Composition Proven:</strong> Single-component checkout fetching signed binaries from local <code>~/gh/g-0s/g-0s.github.io/pkg</code> via <code>g-0s-forge serve</code> assembles and boots in <strong>&lt;1 second</strong>.</li>
+    <li><strong>Morning Handoff Ready:</strong> <code>MORNING_REPORT.md</code>, <code>push-checklist.sh</code>, and <code>run-bare-metal-test.sh</code> exist in <code>~/gh/g-0s/docs/</code> so the maintainer can review and fire up real-hardware x86 testing immediately.</li>
+  </ul>
+</section>
+
+<footer>
+  g-0s (Good-OS) · RFC-0001 v0.4 · License: AGPL-3.0 · Local Workspace ~/gh/g-0s/* · Autonomous Overnight Handoff · Built for 2027 SOTA
+</footer>
+
+</div>
+</body>
+</html>
