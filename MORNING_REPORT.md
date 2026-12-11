@@ -151,14 +151,14 @@ Per Hard Rule 5, **zero local `x86_64` QEMU TCG emulation** was run on the Apple
 
 ### Verified Locally (Compile + Static + Binary Audit)
 - `kernel/src/arch/x86_64/mod.rs` (**461 LOC**, 22 `unsafe` blocks, 0 clippy warnings):
-  - Real 64-bit GDT (kernel CS/DS + user CS/DS + 16-byte TSS with `RSP0` kernel stack), 256-entry IDT (`#PF` vector 14, `#GP` vector 13, `#UD` vector 6), `STAR`/`LSTAR`/`SFMASK`/`EFER.SCE|NXE` MSR setup for hardware `SYSCALL`, 4-level PML4/PDPT/PD/PT page tables with strict `NX` bit 63 (`W^X`), `CR3` switches with unfakeable assembly counters (`HW_EL0_ENTRIES`, `HW_SVC_TRAPS`, `HW_CR3_SWITCHES`, `HW_DATA_ABORTS`), and real Ring-3 `IRETQ` entry (`CS=0x23`, `SS=0x1B`).
+  - Real 64-bit GDT (kernel CS/DS + user CS/DS + 16-byte TSS with `RSP0` kernel stack), 32-entry exception IDT (`#PF` vector 14, `#GP` vector 13, `#UD` vector 6), `STAR`/`LSTAR`/`SFMASK`/`EFER.SCE|NXE` MSR setup for hardware `SYSCALL`, 4-level PML4/PDPT/PD/PT page tables with strict `NX` bit 63 (`W^X`), `CR3` switches with unfakeable assembly counters (`HW_EL0_ENTRIES`, `HW_SVC_TRAPS`, `HW_CR3_SWITCHES`, `HW_DATA_ABORTS`), and real Ring-3 `IRETQ` entry (`CS=0x23`, `SS=0x1B`).
   - PCI legacy I/O config space (`0xCF8`/`0xCFC`) NVMe BAR0 discovery in `kernel/src/pci.rs`.
 - All 10 `x86_64-unknown-none` ELFs + `g-0s-uefi-stub.efi` (`x86_64-unknown-uefi`) compile cleanly, pass `g-0s-oracles audit` (0 violations), and pack into signed **`g-0s-x86_64.img` (675,840 B / 660.0 KiB)**.
 
 ### What MUST Be Verified on a Real x86_64 KVM Host (Tier 3b) BEFORE Tier 4 Bare-Metal Flashing
 1. **Live Ring-3 `IRETQ` + `SYSCALL` + `#PF` execution under KVM (`~/.config/g-0s/hil.toml` -> `g-0s-forge test --tier 3b`):**
-   - Because `x86_64` assembly paths (`g_0s_x64_enter_user`, `g_0s_x64_syscall_entry`, `g_0s_x64_pf_entry`, `g_0s_x64_switch_cr3`) have been compiled and audited statically but **not yet executed on an x86_64 CPU**, you MUST run Tier 3b on a LAN Linux KVM machine first to validate:
-     - GDT/TSS `RSP0` reload and `SWAPGS` / `GS_BASE` pointer to `TrapFrame` across `IRETQ` -> `SYSCALL` -> `IRETQ` and `#PF` (`CR2` -> `tf.far`).
+   - Because `x86_64` assembly paths (`g_0s_x86_enter_user`, `g_0s_x86_syscall_entry`, `g_0s_x86_pf_entry`, `g_0s_x86_switch_cr3`) have been compiled and audited statically but **not yet executed on an x86_64 CPU**, you MUST run Tier 3b on a LAN Linux KVM machine first to validate:
+     - GDT/TSS `RSP0` reload and RIP-relative `X86_KERNEL_RSP` / `X86_ACTIVE_TF` handoff to `TrapFrame` across `IRETQ` -> `SYSCALL` -> `IRETQ` and `#PF` (`CR2` -> `tf.far`).
      - `EFER.NXE` hardware enforcement and `CR3` flush across Spaces 1–5.
      - PCI `0xCF8`/`0xCFC` NVMe BAR0 discovery + real QEMU `-device nvme` DMA read (`0xaaa6ee23`) on `q35` + OVMF.
      - `COM1` (`0x3F8`) serial output and ACPI/QEMU `isa-debug-exit` shutdown.

@@ -5,8 +5,8 @@
 # 15 s watchdog reset automatically rolls back to Linux sbm-core).
 set -euo pipefail
 
-ROOT="/Users/felg/gh/g-0s"
-SBM_WT="/Users/felg/gh/smart-boot-menu/sbm-uefi-g-0s-v1"
+ROOT="${G_0S_ROOT:-$HOME/gh/g-0s}"
+SBM_WT="${SBM_WT:-$HOME/gh/smart-boot-menu/sbm-uefi-g-0s-v1}"
 FORGE="${ROOT}/forge/target/release/g-0s-forge"
 IMG="${ROOT}/forge/target/g-0s-x86_64.img"
 STUB="${ROOT}/forge/target/x86_64-unknown-uefi/release/g-0s-uefi-stub.efi"
@@ -68,6 +68,15 @@ case "$1" in
         *) usage ;;
       esac
     done
+    if [[ "${G_0S_TIER3B_VERIFIED:-0}" != "1" && ! -f "${HOME}/.config/g-0s/tier3b.verified" ]]; then
+      echo "WARNING: Tier 3b x86_64 KVM has not been verified yet (no ~/.config/g-0s/tier3b.verified and G_0S_TIER3B_VERIFIED!=1)." >&2
+      echo "WARNING: Run '${FORGE} test --tier 3b' on an x86_64 KVM host before flashing or rebooting bare metal." >&2
+    fi
+    if ! ssh "${HOST}" "sudo test -f \"${ESP}/EFI/SBM/sbm.efi\" || sudo test -f \"${ESP}/EFI/SBM/SBM.EFI\" || sudo test -f \"${ESP}/EFI/BOOT/BOOTX64.EFI\" || sudo test -f \"${ESP}/EFI/BOOT/bootx64.efi\" || sudo test -f \"${ESP}/EFI/BOOT/sbm.efi\""; then
+      echo "ERROR: Remote preflight failed: neither sbm.efi nor BOOTX64.EFI was found on ${HOST}:${ESP}." >&2
+      echo "Refusing to stage sbm_trial_once.json (fail-closed). Install sbm.efi onto ${ESP} first." >&2
+      exit 1
+    fi
     TMP_TRIAL="$(mktemp)"
     printf '%s\n' "${TRIAL_JSON}" > "${TMP_TRIAL}"
     scp "${STUB}" "${IMG}" "${TMP_TRIAL}" "${HOST}:/tmp/"
