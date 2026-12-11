@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>g-0s — V2 Layered Application Compatibility Architecture (RFC-0003)</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-alt: #f1f5f9;
+  --text: #0f172a;
+  --muted: #475569;
+  --border: #cbd5e1;
+  --accent: #1d4ed8;
+  --accent-soft: #dbeafe;
+  --ok-bg: #dcfce7;
+  --ok-fg: #15803d;
+  --warn-bg: #fef3c7;
+  --warn-fg: #b45309;
+  --danger-bg: #fee2e2;
+  --danger-fg: #b91c1c;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+body {
+  margin: 0;
+  padding: 40px 20px 64px;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.65 var(--sans);
+}
+.doc { max-width: 920px; margin: 0 auto; }
+header.hero {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--accent);
+  border-radius: 12px;
+  padding: 28px 32px;
+  margin-bottom: 28px;
+}
+.overline {
+  margin: 0 0 8px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+h1 { margin: 0 0 10px; font-size: 28px; line-height: 1.2; }
+.meta { margin: 0 0 16px; color: var(--muted); font-size: 13.5px; }
+.meta code { font-size: 0.9em; }
+.badges { display: flex; flex-wrap: wrap; gap: 8px; }
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: var(--surface-alt);
+  color: var(--muted);
+}
+.badge.accent { background: var(--accent-soft); color: var(--accent); }
+.badge.ok { background: var(--ok-bg); color: var(--ok-fg); }
+.badge.warn { background: var(--warn-bg); color: var(--warn-fg); }
+.badge.danger { background: var(--danger-bg); color: var(--danger-fg); }
+
+section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px 28px;
+  margin-bottom: 22px;
+}
+h2 {
+  margin: 0 0 14px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  font-size: 20px;
+  line-height: 1.3;
+}
+h3 { margin: 20px 0 10px; font-size: 16px; color: var(--text); }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 22px; }
+li { margin-bottom: 6px; }
+
+.callout {
+  border-left: 4px solid var(--accent);
+  background: var(--surface-alt);
+  padding: 12px 16px;
+  border-radius: 0 8px 8px 0;
+  margin: 14px 0;
+}
+.callout.danger { border-left-color: var(--danger-fg); background: #fef2f2; }
+.callout.warn { border-left-color: var(--warn-fg); background: #fffbeb; }
+.callout.ok { border-left-color: var(--ok-fg); background: #f0fdf4; }
+.callout strong.label { display: block; margin-bottom: 4px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 14px 0;
+  font-size: 13.5px;
+}
+th, td {
+  border: 1px solid var(--border);
+  padding: 8px 10px;
+  text-align: left;
+  vertical-align: top;
+}
+th { background: var(--surface-alt); font-weight: 700; }
+code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+  background: var(--surface-alt);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+pre {
+  margin: 12px 0 16px;
+  padding: 14px 16px;
+  overflow-x: auto;
+  background: #0f172a;
+  color: #e2e8f0;
+  border-radius: 8px;
+  font: 13px/1.55 var(--mono);
+}
+pre code { background: none; padding: 0; color: inherit; font-size: 1em; }
+
+.toc { columns: 2; column-gap: 24px; font-size: 14px; }
+.toc a { color: var(--accent); text-decoration: none; }
+.toc a:hover { text-decoration: underline; }
+.checklist li { list-style: none; position: relative; padding-left: 4px; }
+.checklist li::before { content: "☐ "; font-weight: 700; color: var(--accent); }
+footer { text-align: center; color: var(--muted); font-size: 12.5px; margin-top: 32px; }
+@media (max-width: 720px) {
+  body { padding: 18px 12px 40px; }
+  section, header.hero { padding: 18px 18px; }
+  .toc { columns: 1; }
+}
+@media print {
+  body { background: #fff; padding: 0; }
+  section, header.hero { border: 1px solid #ccc; break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<div class="doc">
+
+<header class="hero">
+  <p class="overline">Living Architecture Specification · RFC-0003 v0.1</p>
+  <h1>g-0s (Good-OS) — V2 Layered Application Compatibility Architecture</h1>
+  <p class="meta">
+    Status: <strong>Living V2 RFC</strong> &nbsp;·&nbsp;
+    Builds On: <code>RFC-0001</code> &amp; <code>RFC-0002</code> &nbsp;·&nbsp;
+    Target ABI: <code>g-0s-abi v0.2</code> &nbsp;·&nbsp;
+    License: <code>AGPL-3.0</code>
+  </p>
+  <div class="badges">
+    <span class="badge accent">sys_restricted_enter</span>
+    <span class="badge accent">sys_wait_many</span>
+    <span class="badge ok">Zero Bytes When Uninstalled</span>
+    <span class="badge ok">Zero Ambient Authority</span>
+    <span class="badge warn">Honest Compatibility Walls</span>
+  </div>
+</header>
+
+<section>
+  <h2>Table of Contents</h2>
+  <ol class="toc">
+    <li><a href="#s1">Design Principles: Zero Bloat, Zero Ambient Authority</a></li>
+    <li><a href="#s2">g-0s-abi v0.2 Primitives: Restricted Mode &amp; Fast Multi-Wait</a></li>
+    <li><a href="#s3">The Layered Compatibility Ladder</a></li>
+    <li><a href="#s4">Layer 1 (Keystone): compat-linux (Starnix Model)</a></li>
+    <li><a href="#s5">Layer 2: compat-win10 (Wine/Proton + DXVK/VKD3D + ntsync)</a></li>
+    <li><a href="#s6">Layer 3: compat-android (ART + SPSC Binder + Gralloc + ANGLE)</a></li>
+    <li><a href="#s7">Layer 4 (Phase 3): compat-macos (Brutally Scoped Darling/Mach)</a></li>
+    <li><a href="#s8">Layer 5 (Optional): compat-isa (FEX-Emu / Box64 with Native Thunking)</a></li>
+    <li><a href="#s9">Capability Security Model &amp; Verification Gates</a></li>
+  </ol>
+</section>
+
+<section id="s1">
+  <h2>1. Design Principles: Zero Bloat, Zero Ambient Authority</h2>
+  <p>
+    An operating system without applications is a lab experiment, yet baking POSIX, Win32, Android Binder, or Mach semantics into a kernel destroys auditability and bloats the trusted computing base. <code>RFC-0003</code> defines how g-0s runs real-world Linux, Windows 10, Android, and scoped Darwin/cross-ISA software entirely in userspace while honoring two strict guarantees:
+  </p>
+  <div class="callout ok">
+    <strong class="label">Two Non-Negotiable Compatibility Guarantees</strong>
+    <ul>
+      <li><strong>Zero Bytes When Uninstalled:</strong> Every compatibility personality (<code>compat-linux</code>, <code>compat-win10</code>, <code>compat-android</code>, <code>compat-macos</code>, <code>compat-isa</code>) is an optional signed 0SFS component bundle. A minimal recovery, server, or appliance g-0s image pays <strong>0 bytes</strong> of disk, RAM, or TCB when compatibility layers are not installed.</li>
+      <li><strong>Zero Ambient Authority:</strong> Compatibility personalities never bypass g-0s capabilities. A process running as Linux <code>uid=0 (root)</code>, Windows <code>Administrator</code>, or Android <code>system</code> inside a compatibility compartment possesses <em>only</em> the explicit capabilities delegated to that compartment (scoped storage root, <code>GpuBufDesc</code> swapchain, input/audio rings, optional network endpoint).</li>
+    </ul>
+  </div>
+</section>
+
+<section id="s2">
+  <h2>2. <code>g-0s-abi v0.2</code> Primitives: Restricted Mode &amp; Fast Multi-Wait</h2>
+  <p>
+    Rather than adding foreign syscall tables to <code>g-0s-kernel</code>, <code>g-0s-abi v0.2</code> adds exactly <strong>two generic kernel primitives</strong> that make userspace OS personalities fast enough for interactive desktop apps and modern games:
+  </p>
+
+  <h3>2.1 <code>sys_restricted_enter</code> (Starnix / Zircon Restricted-Mode Pattern)</h3>
+  <p>
+    Conventional user-mode syscall interception (<code>ptrace</code>, <code>seccomp-unotify</code>, or cross-process IPC traps) pays two full address-space switches and scheduler round-trips per guest syscall. <code>sys_restricted_enter</code> eliminates that bottleneck while keeping 100% of foreign ABI translation in userspace:
+  </p>
+  <ul>
+    <li>A personality supervisor thread (e.g., <code>compat-linux</code>) binds a <strong>restricted address-space view</strong> (lower user VA range for the guest binary) alongside its own normal supervisor mappings, plus a shared <code>RestrictedState</code> register-transfer page.</li>
+    <li>Calling <code>sys_restricted_enter(restricted_space_cap, state_vaddr, vector_table_vaddr)</code> switches the CPU into restricted EL0/Ring-3 execution using the guest register snapshot in <code>RestrictedState</code>.</li>
+    <li>Whenever the restricted guest executes <code>SVC #0</code> / <code>SYSCALL</code>, triggers a page fault, or receives an asynchronous signal/kick, <code>g-0s-kernel</code> saves the guest registers back into <code>RestrictedState</code> and immediately returns control to the personality supervisor's <code>vector_table_vaddr</code> <strong>on the same kernel thread without invoking the scheduler</strong>.</li>
+    <li>The supervisor handles the Linux (or NT/Mach) syscall purely in userspace against g-0s capabilities and re-enters restricted mode in a single kernel hop.</li>
+  </ul>
+
+  <h3>2.2 <code>sys_wait_many</code> (Fast Futex &amp; Multi-Object Wait)</h3>
+  <p>
+    Modern runtimes rely heavily on multiplexing readiness across dozens of locks, queues, and event handles simultaneously—Linux <code>futex</code>/<code>epoll_wait</code>, Windows <code>WaitForMultipleObjects</code>/<code>ntsync</code>, and Android Looper/Binder. <code>g-0s-abi v0.1</code>'s single-object <code>sys_wait(notify_cap, timeout_ns)</code> cannot express atomic multi-wait or user-word futex checks without extra IPC or polling.
+  </p>
+  <pre><code>#[repr(C)]
+pub struct WaitItem {
+    pub kind: u32,          // 0 = NotifyCap, 1 = FutexWord32 (compare *addr == expected)
+    pub flags: u32,         // edge/level, wait-any vs wait-all (for ntsync/WFMO)
+    pub handle_or_va: u64,  // CapId (Notify) or user VA (FutexWord32)
+    pub mask_or_val: u64,   // Notification bitmask or expected futex u32 value
+}
+
+// Atomically waits until any (or all, when WAIT_ALL is set) WaitItem is satisfied
+// or `timeout_ns` expires; returns bitmask / index of ready items.
+fn sys_wait_many(items_ptr: *mut WaitItem, count: u32, flags: u32, timeout_ns: u64) -&gt; Result&lt;u64, SysError&gt;;</code></pre>
+  <ul>
+    <li><strong>Fast uncontended futex path:</strong> Contended atomic locks fall into <code>sys_wait_many</code> only on contention, with in-kernel wait-queue wakeups avoiding userspace spin loops.</li>
+    <li><strong>Native <code>WAIT_ALL</code> semantics:</strong> Directly accelerates Wine/Proton's <code>ntsync</code> synchronization primitives (<code>NtWaitForMultipleObjects</code>) without lock-order livelock or server-process round-trips.</li>
+    <li><strong>Bounded kernel cost:</strong> Fixed maximum item count per call (e.g., 64 items) keeps worst-case kernel execution time strictly bounded and deterministic.</li>
+  </ul>
+</section>
+
+<section id="s3">
+  <h2>3. The Layered Compatibility Ladder</h2>
+  <p>
+    Compatibility layers stack cleanly rather than duplicating graphics, audio, or filesystem plumbing. Every layer terminates at the same <code>g-0s-abi v0.2</code> capability boundary and <code>RFC-0002</code> zero-copy <code>GpuBufDesc</code> / DRM Native Context spine:
+  </p>
+  <pre><code>┌──────────────┐  ┌──────────────────┐  ┌──────────────────┐  ┌──────────────────┐
+│ compat-isa   │  │ compat-win10     │  │ compat-android   │  │ compat-macos     │
+│ FEX-Emu /    │  │ Wine / Proton +  │  │ ART + Zero-Copy  │  │ (Phase 3 Scoped) │
+│ Box64 +      │  │ DXVK / VKD3D +   │  │ SPSC Binder +    │  │ Darling / Mach   │
+│ Host Thunks  │  │ ntsync           │  │ Gralloc + ANGLE  │  │ CLI &amp; Swift Only │
+└──────┬───────┘  └────────┬─────────┘  └────────┬─────────┘  └────────┬─────────┘
+       │                   │                     │                     │
+       └─────────►┌────────▼────────┐            │                     │
+                  │  compat-linux   │ (Keystone) │                     │
+                  │  Starnix Model  │            │                     │
+                  └────────┬────────┘            │                     │
+                           │                     │                     │
+┌──────────────────────────▼─────────────────────▼─────────────────────▼─────────┐
+│ g-0s-abi v0.2: sys_restricted_enter + sys_wait_many + GpuBufDesc / SPSC Rings │
+│                (Zero Foreign OS Logic in g-0s-kernel)                         │
+└───────────────────────────────────────────────────────────────────────────────┘</code></pre>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Layer</th>
+        <th>Priority</th>
+        <th>Core Mechanism</th>
+        <th>Graphics Path</th>
+        <th>Honest Boundary / Non-Goal</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>1. <code>compat-linux</code></strong></td>
+        <td>Tier-1 Keystone</td>
+        <td>Starnix model over <code>sys_restricted_enter</code> + <code>sys_wait_many</code></td>
+        <td>Mesa RADV/ANV via DRM Native Context -&gt; <code>GpuBufDesc</code></td>
+        <td>No arbitrary Linux kernel modules (<code>.ko</code>) inside app compartments; hardware drivers live in <code>RFC-0002</code>.</td>
+      </tr>
+      <tr>
+        <td><strong>2. <code>compat-win10</code></strong></td>
+        <td>Tier-2 Desktop / Gaming</td>
+        <td>Wine/Proton + DXVK/VKD3D-Proton + <code>ntsync</code> on <code>compat-linux</code> first; selective direct NT traps later</td>
+        <td>D3D9/10/11/12 -&gt; Vulkan -&gt; DRM Native Context -&gt; <code>GpuBufDesc</code></td>
+        <td><strong>Anti-cheat wall:</strong> Ring-0 kernel anti-cheat (Vanguard, kernel EAC/BattlEye) is permanently out of scope.</td>
+      </tr>
+      <tr>
+        <td><strong>3. <code>compat-android</code></strong></td>
+        <td>Tier-3 Mobile / Apps</td>
+        <td>ART + zero-copy SPSC Binder + Gralloc DMA-BUF + ANGLE-on-Vulkan</td>
+        <td>GLES -&gt; ANGLE -&gt; Vulkan -&gt; Gralloc <code>GpuBufDesc</code></td>
+        <td>No Play Integrity / hardware-attested SafetyNet spoofing; open AOSP/microG-compatible app runtime only.</td>
+      </tr>
+      <tr>
+        <td><strong>4. <code>compat-macos</code></strong></td>
+        <td>Phase-3 Scoped</td>
+        <td>Darling / Mach-ports mapped to g-0s IPC; CLI &amp; Swift/Foundation first</td>
+        <td>Headless CLI first; no proprietary WindowServer</td>
+        <td><strong>AppKit &amp; EULA wall:</strong> No redistribution or execution of proprietary Apple AppKit/Metal/PrivateFrameworks.</td>
+      </tr>
+      <tr>
+        <td><strong>5. <code>compat-isa</code></strong></td>
+        <td>Optional Add-On</td>
+        <td>FEX-Emu / Box64 userspace JIT inside <code>compat-linux</code></td>
+        <td>Host-native Vulkan/GL &amp; audio thunking</td>
+        <td>Only cross-ISA userspace translation; never emulates kernel drivers.</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="s4">
+  <h2>4. Layer 1 (Keystone): <code>compat-linux</code> (Starnix Model)</h2>
+  <p>
+    <code>compat-linux</code> is the Tier-1 keystone of V2 application compatibility because it unlocks the Linux developer toolchain, Wayland/Vulkan desktop apps, containerized services, and the runtime foundation for both <code>compat-win10</code> (Wine/Proton) and <code>compat-isa</code> (FEX-Emu/Box64).
+  </p>
+  <ul>
+    <li><strong>Starnix-Style Userspace Kernel:</strong> Modeled on Fuchsia's Starnix, <code>compat-linux</code> is a pure userspace Rust service that loads unmodified Linux ELF64 binaries (<code>glibc</code> and <code>musl</code>) into a restricted address-space view and services Linux syscalls via <code>sys_restricted_enter</code>.</li>
+    <li><strong>Capability-Backed Virtual Filesystem:</strong> Translates POSIX file descriptors, <code>openat</code>/<code>mmap</code>/<code>pipe2</code>/<code>eventfd</code>, and synthetic <code>/proc</code> + <code>/sys</code> views strictly against delegated g-0s storage and service capabilities—never exposing raw host block devices or unscoped paths.</li>
+    <li><strong>Fast Concurrency:</strong> Linux <code>futex</code>, <code>epoll_wait</code>, <code>poll</code>, and <code>signalfd</code> compile directly onto <code>sys_wait_many</code>.</li>
+    <li><strong>Zero-Copy Graphics &amp; Wayland:</strong> Exposes a virtual DRM render node (<code>/dev/dri/renderD128</code>) backed by the <code>RFC-0002</code> DRM Native Context SPSC ring, and bridges Wayland client surfaces directly to <code>GpuBufDesc</code> swapchains.</li>
+  </ul>
+</section>
+
+<section id="s5">
+  <h2>5. Layer 2: <code>compat-win10</code> (Wine/Proton + DXVK/VKD3D + <code>ntsync</code>)</h2>
+  <p>
+    Windows 10 desktop software and Direct3D games are delivered in two pragmatic phases that maximize real-world compatibility immediately without reinventing Wine:
+  </p>
+  <ol>
+    <li><strong>Phase 1 — Wine / Proton on <code>compat-linux</code>:</strong> Run upstream Wine/Proton, <strong>DXVK</strong> (D3D8/9/10/11-to-Vulkan), <strong>VKD3D-Proton</strong> (D3D12-to-Vulkan), and Linux <strong><code>ntsync</code></strong> directly atop <code>compat-linux</code>. Because <code>compat-linux</code> backs <code>ntsync</code> with <code>sys_wait_many</code> (including atomic <code>WAIT_ALL</code>) and backs Vulkan with DRM Native Context + <code>GpuBufDesc</code>, Windows games achieve near-native GPU frame pacing with minimal g-0s-specific maintenance.</li>
+    <li><strong>Phase 2 — Selective Direct NT Syscall Trapping:</strong> Once Phase 1 is stable, hot-path Win32/NT synchronization, virtual-memory, and I/O calls can optionally trap directly via <code>sys_restricted_enter</code> into a thin NT supervisor, shaving off POSIX translation overhead where profiling justifies it.</li>
+  </ol>
+  <div class="callout danger">
+    <strong class="label">Honest Engineering Wall — Kernel Anti-Cheat</strong>
+    Kernel-mode Ring-0 anti-cheat drivers (such as Riot Vanguard, kernel-mode BattlEye/EAC builds requiring Windows Kernel Patch Protection, signed Windows kernel drivers, or Microsoft-attested HVCI environments) are <strong>fundamentally incompatible</strong> with g-0s's microkernel security model. g-0s will NEVER load unsigned or proprietary Ring-0 anti-cheat modules into <code>g-0s-kernel</code>. Only games using userspace or Proton-compatible anti-cheat configurations are supported.
+  </div>
+</section>
+
+<section id="s6">
+  <h2>6. Layer 3: <code>compat-android</code> (ART + SPSC Binder + Gralloc + ANGLE)</h2>
+  <p>
+    Android apps are designed around clean IPC, sandboxed UIDs, and Vulkan/GLES rendering—making them a natural fit for g-0s's capability microkernel without needing an Android Linux kernel:
+  </p>
+  <ul>
+    <li><strong>ART Runtime in Userspace:</strong> Hosts the Android Runtime (ART) and AOSP userspace libraries inside a capability-isolated compartment (reusing POSIX primitives from <code>compat-linux</code> where appropriate).</li>
+    <li><strong>Zero-Copy SPSC Binder:</strong> Replaces the monolithic Linux <code>/dev/binder</code> kernel driver with a pure userspace Binder broker over g-0s <code>EndpointCap</code> + shared-memory SPSC rings. Binder object references map naturally onto g-0s capability handles, preserving per-app isolation without kernel Binder state.</li>
+    <li><strong>Gralloc DMA-BUF -&gt; <code>GpuBufDesc</code>:</strong> Android Gralloc allocations allocate shared <code>MemoryCap</code> buffers described directly by <code>GpuBufDesc</code>, allowing Android SurfaceFlinger/window surfaces to composite zero-copy alongside native and Linux windows.</li>
+    <li><strong>ANGLE-on-Vulkan:</strong> OpenGL ES 2.0/3.x workloads execute through upstream <strong>ANGLE</strong> targeting Vulkan, which in turn submits native hardware command buffers over the <code>RFC-0002</code> DRM Native Context spine.</li>
+  </ul>
+</section>
+
+<section id="s7">
+  <h2>7. Layer 4 (Phase 3): <code>compat-macos</code> (Brutally Scoped Darling/Mach)</h2>
+  <p>
+    macOS compatibility is intentionally deferred to <strong>Phase 3</strong> and <strong>brutally scoped</strong> to avoid multi-year sinkholes chasing private Apple frameworks:
+  </p>
+  <ul>
+    <li><strong>Scope (Phase 3):</strong> Adopt the <strong>Darling</strong> architecture—Mach-O loader, BSD/Darwin syscall personality over <code>sys_restricted_enter</code>, and <strong>Mach ports mapped onto g-0s <code>EndpointCap</code> / <code>NotifyCap</code></strong>—strictly targeting <strong>CLI developer tools, Darwin POSIX utilities, and Swift / Foundation server &amp; command-line workloads</strong> first.</li>
+  </ul>
+  <div class="callout danger">
+    <strong class="label">Honest Engineering &amp; Legal Wall — AppKit, Metal &amp; Apple EULA</strong>
+    <ul>
+      <li><strong>Technical Wall:</strong> Proprietary GUI stacks (AppKit, UIKit/Catalyst, CoreAnimation, WindowServer, Metal private SPIs, and undocumented PrivateFrameworks) are closed-source, tightly coupled, and continuously revised across macOS releases. Reimplementing them cleanly is a multi-decade non-goal for g-0s.</li>
+      <li><strong>Legal / Licensing Wall:</strong> Apple's macOS Software License Agreement (EULA) prohibits copying, redistributing, or running Apple-copyrighted macOS frameworks on non-Apple hardware. g-0s will NEVER bundle, scrape, or require proprietary Apple system binaries; <code>compat-macos</code> uses strictly clean-room / open-source libraries (Darling, Swift corelibs, open libc/libSystem equivalents).</li>
+    </ul>
+  </div>
+</section>
+
+<section id="s8">
+  <h2>8. Layer 5 (Optional): <code>compat-isa</code> (FEX-Emu / Box64 with Native Thunking)</h2>
+  <p>
+    Because g-0s treats <code>aarch64</code> and <code>x86_64</code> as co-equal Tier-1 architectures, users on ARM64 laptops (or RISC-V workstations in the future) frequently need to run legacy <code>x86_64</code> Linux or Windows binaries. <code>compat-isa</code> packages optional userspace binary translators cleanly inside <code>compat-linux</code>:
+  </p>
+  <ul>
+    <li><strong>Userspace JIT Engines:</strong> Supports <strong>FEX-Emu</strong> and <strong>Box64</strong> executing strictly in unprivileged EL0/Ring-3 <code>Space</code>s (using explicit W^X-compliant JIT dual-mapping or RX/RW toggle via <code>sys_mem_map</code>—never RWX pages in the core kernel).</li>
+    <li><strong>Host-Native GPU &amp; Audio Thunking:</strong> Translating Vulkan drivers or audio DSP libraries across ISAs wastes massive CPU time. <code>compat-isa</code> enables host-native thunk libraries for <strong>Vulkan, OpenGL (via Zink/ANGLE), and g-0s audio rings</strong>, so translated <code>x86_64</code> apps and Wine/DXVK games call directly into the native <code>aarch64</code> Mesa RADV/ANV/Turnip ICD and DRM Native Context at full native GPU speed.</li>
+    <li><strong>Zero Cost When Unused:</strong> Installed strictly as an optional 0SFS package; native-architecture apps never load translator binaries.</li>
+  </ul>
+</section>
+
+<section id="s9">
+  <h2>9. Capability Security Model &amp; Verification Gates</h2>
+  <p>
+    Every compatibility layer must uphold g-0s's deterministic verification discipline and capability confinement guarantees:
+  </p>
+  <ul class="checklist">
+    <li><strong>V2-C1 (ABI v0.2 Primitives Gate):</strong> <code>sys_restricted_enter</code> and <code>sys_wait_many</code> implemented in <code>g-0s-kernel</code> with 0 foreign-OS structs; &ge;10,000 Tier 1 DST seeds covering restricted-mode faults, preemption, and <code>WAIT_ALL</code> cancellation; live Tier 3a (ARM64 HVF) + Tier 3b (x86_64 KVM) round-trip latency benchmarks.</li>
+    <li><strong>V2-C2 (Zero-Bytes Uninstalled Gate):</strong> Verified V1/minimal <code>g-0s.img</code> contains 0 bytes of any <code>compat-*</code> package and stays strictly under the 2.5 MiB ceiling.</li>
+    <li><strong>V2-C3 (<code>compat-linux</code> Keystone Gate):</strong> Unmodified static and dynamic Linux ELF64 binaries (including Rust/C CLI tools and a Vulkan triangle over DRM Native Context) execute inside a zero-ambient-authority compartment and cannot read outside delegated capabilities.</li>
+    <li><strong>V2-C4 (<code>compat-win10</code> Gate):</strong> Wine/Proton + DXVK + <code>ntsync</code> renders a real Direct3D 11/12 frame into a zero-copy <code>GpuBufDesc</code> swapchain atop <code>compat-linux</code> with verified CRC32C and bounded frame latency.</li>
+    <li><strong>V2-C5 (<code>compat-android</code> / <code>compat-isa</code> Gates):</strong> ART + SPSC Binder + ANGLE-on-Vulkan passes Binder IPC fault-injection; FEX-Emu/Box64 thunked Vulkan workload runs on <code>aarch64</code> without RWX kernel exemptions.</li>
+  </ul>
+</section>
+
+<footer>
+  g-0s (Good-OS) · RFC-0003 v0.1 · V2 Layered Application Compatibility Architecture · License: AGPL-3.0
+</footer>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>g-0s — V2 Platform &amp; Foreign Driver Hosting Architecture (RFC-0002)</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-alt: #f1f5f9;
+  --text: #0f172a;
+  --muted: #475569;
+  --border: #cbd5e1;
+  --accent: #1d4ed8;
+  --accent-soft: #dbeafe;
+  --ok-bg: #dcfce7;
+  --ok-fg: #15803d;
+  --warn-bg: #fef3c7;
+  --warn-fg: #b45309;
+  --danger-bg: #fee2e2;
+  --danger-fg: #b91c1c;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+body {
+  margin: 0;
+  padding: 40px 20px 64px;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.65 var(--sans);
+}
+.doc { max-width: 920px; margin: 0 auto; }
+header.hero {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--accent);
+  border-radius: 12px;
+  padding: 28px 32px;
+  margin-bottom: 28px;
+}
+.overline {
+  margin: 0 0 8px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+h1 { margin: 0 0 10px; font-size: 28px; line-height: 1.2; }
+.meta { margin: 0 0 16px; color: var(--muted); font-size: 13.5px; }
+.meta code { font-size: 0.9em; }
+.badges { display: flex; flex-wrap: wrap; gap: 8px; }
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: var(--surface-alt);
+  color: var(--muted);
+}
+.badge.accent { background: var(--accent-soft); color: var(--accent); }
+.badge.ok { background: var(--ok-bg); color: var(--ok-fg); }
+.badge.warn { background: var(--warn-bg); color: var(--warn-fg); }
+.badge.danger { background: var(--danger-bg); color: var(--danger-fg); }
+
+section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px 28px;
+  margin-bottom: 22px;
+}
+h2 {
+  margin: 0 0 14px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  font-size: 20px;
+  line-height: 1.3;
+}
+h3 { margin: 20px 0 10px; font-size: 16px; color: var(--text); }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 22px; }
+li { margin-bottom: 6px; }
+
+.callout {
+  border-left: 4px solid var(--accent);
+  background: var(--surface-alt);
+  padding: 12px 16px;
+  border-radius: 0 8px 8px 0;
+  margin: 14px 0;
+}
+.callout.danger { border-left-color: var(--danger-fg); background: #fef2f2; }
+.callout.warn { border-left-color: var(--warn-fg); background: #fffbeb; }
+.callout.ok { border-left-color: var(--ok-fg); background: #f0fdf4; }
+.callout strong.label { display: block; margin-bottom: 4px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 14px 0;
+  font-size: 13.5px;
+}
+th, td {
+  border: 1px solid var(--border);
+  padding: 8px 10px;
+  text-align: left;
+  vertical-align: top;
+}
+th { background: var(--surface-alt); font-weight: 700; }
+code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+  background: var(--surface-alt);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+pre {
+  margin: 12px 0 16px;
+  padding: 14px 16px;
+  overflow-x: auto;
+  background: #0f172a;
+  color: #e2e8f0;
+  border-radius: 8px;
+  font: 13px/1.55 var(--mono);
+}
+pre code { background: none; padding: 0; color: inherit; font-size: 1em; }
+
+.toc { columns: 2; column-gap: 24px; font-size: 14px; }
+.toc a { color: var(--accent); text-decoration: none; }
+.toc a:hover { text-decoration: underline; }
+.checklist li { list-style: none; position: relative; padding-left: 4px; }
+.checklist li::before { content: "☐ "; font-weight: 700; color: var(--accent); }
+footer { text-align: center; color: var(--muted); font-size: 12.5px; margin-top: 32px; }
+@media (max-width: 720px) {
+  body { padding: 18px 12px 40px; }
+  section, header.hero { padding: 18px 18px; }
+  .toc { columns: 1; }
+}
+@media print {
+  body { background: #fff; padding: 0; }
+  section, header.hero { border: 1px solid #ccc; break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<div class="doc">
+
+<header class="hero">
+  <p class="overline">Living Architecture Specification · RFC-0002 v0.1</p>
+  <h1>g-0s (Good-OS) — V2 Platform &amp; Foreign Driver Hosting Architecture</h1>
+  <p class="meta">
+    Status: <strong>Living V2 RFC</strong> &nbsp;·&nbsp;
+    Builds On: <code>RFC-0001</code> (V1 MVP) &nbsp;·&nbsp;
+    Companion: <code>RFC-0003</code> (V2 App Compat) &nbsp;·&nbsp;
+    Target ABI: <code>g-0s-abi v0.2</code> &nbsp;·&nbsp;
+    License: <code>AGPL-3.0</code>
+  </p>
+  <div class="badges">
+    <span class="badge accent">Milestone #1: Mandatory IOMMU</span>
+    <span class="badge ok">VmCap Micro-Compartments</span>
+    <span class="badge accent">DRM Native Context</span>
+    <span class="badge warn">UMDF 2.0 / Treble / .dext Shims</span>
+    <span class="badge danger">Zero Foreign OS Logic in Kernel</span>
+  </div>
+</header>
+
+<section>
+  <h2>Table of Contents</h2>
+  <ol class="toc">
+    <li><a href="#s1">Strategic Pivot: Stop Rewriting the World's Drivers</a></li>
+    <li><a href="#s2">Hard Invariants vs. Architectural Guidelines</a></li>
+    <li><a href="#s3">Milestone #1: Mandatory Hardware IOMMU &amp; Fail-Closed ACS</a></li>
+    <li><a href="#s4">Hybrid Foreign Driver Architecture</a></li>
+    <li><a href="#s5">VmCap Per-Device Linux/GKI Micro-Compartments</a></li>
+    <li><a href="#s6">Userspace ABI Shims: Windows 10, Treble HALs &amp; DriverKit</a></li>
+    <li><a href="#s7">Zero-Copy GPU / Vulkan / DMA-BUF Spine</a></li>
+    <li><a href="#s8">g-0s-abi v0.2 Driver-Host Primitives</a></li>
+    <li><a href="#s9">Failure Containment, Crash Recovery &amp; Verification Gates</a></li>
+  </ol>
+</section>
+
+<section id="s1">
+  <h2>1. Strategic Pivot: Stop Rewriting the World's Drivers</h2>
+  <p>
+    V1 (<code>RFC-0001</code>) proved that a tiny capability-based microkernel (<code>g-0s-kernel</code>) can boot signed images in &lt;40 ms, enforce hardware EL0/Ring-3 isolation, drive real PCIe NVMe DMA from an unprivileged <code>Space</code>, recover from a live storage driver crash in &lt;400 &mu;s, and blit real <code>sbm-gfx</code> UI frames.
+  </p>
+  <p>
+    V2 locks a decisive strategic pivot: <strong>g-0s will NOT spend years writing native drivers beyond the ~5 V1 boot and recovery drivers</strong> (<code>drv-serial</code>, <code>drv-gop</code>, <code>drv-virtio-blk</code>, <code>drv-nvme</code>, and minimal boot/recovery USB-HID). Modern desktop and laptop silicon—GPUs (AMD/Intel/NVIDIA GSP), Wi-Fi 7, Bluetooth, Intel/AMD SOF audio DSPs, camera ISPs, and USB4/Thunderbolt fabrics—requires hundreds of thousands of lines of constantly churning silicon errata, firmware loaders, and power-management state machines maintained by hardware vendors primarily for Linux and Windows.
+  </p>
+  <div class="callout ok">
+    <strong class="label">V2 Core Thesis</strong>
+    Invest engineering effort once into <strong>universal, hardware-confined foreign driver hosting</strong>: every foreign driver runs inside a strictly capability-bounded compartment with mandatory hardware IOMMU DMA isolation, communicates with native g-0s services over typed SPSC rings, and restarts independently on crash—giving g-0s day-one modern hardware support without compromising microkernel TCB minimalism.
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>Driver Tier</th>
+        <th>Hosting Model</th>
+        <th>Examples</th>
+        <th>Rationale</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>V1 Boot / Recovery Core (~5 drivers)</strong></td>
+        <td>Native Rust EL0/Ring-3 <code>Space</code></td>
+        <td><code>drv-serial</code>, <code>drv-gop</code>, <code>drv-virtio-blk</code>, <code>drv-nvme</code>, minimal boot USB/HID</td>
+        <td>Tiny, standardized specs; required for &lt;50 ms cold boot, recovery UI, and OTA rollback with zero VM overhead.</td>
+      </tr>
+      <tr>
+        <td><strong>Fast-Moving / ABI-Unstable Silicon</strong></td>
+        <td>Per-device <code>VmCap</code> Linux/GKI micro-compartment</td>
+        <td>AMD/Intel/NVIDIA GPUs, Wi-Fi 7, Bluetooth, SOF audio DSPs, camera ISPs, USB4/Thunderbolt</td>
+        <td>Linux kernel driver ABI changes every release; hosting upstream Linux/GKI drivers inside tiny single-device micro-VMs tracks upstream silicon support automatically.</td>
+      </tr>
+      <tr>
+        <td><strong>ABI-Stable Foreign Driver Ecosystems</strong></td>
+        <td>Userspace ABI shim <code>Space</code> (no VM required)</td>
+        <td>Windows 10 <code>UMDF 2.0</code> (then selective <code>NDIS</code>/<code>KMDF</code>), Android Treble AIDL/HIDL HALs, DriverKit <code>.dext</code> model</td>
+        <td>Stable binary contracts allow clean userspace translation directly onto g-0s MMIO/IRQ/DMA/IPC capabilities with minimal latency.</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="s2">
+  <h2>2. Hard Invariants vs. Architectural Guidelines</h2>
+  <p>
+    As g-0s grows from V1 boot recovery into a full V2 platform host, the project distinguishes strictly between <strong>non-negotiable architectural invariants</strong> and <strong>maintainability guidelines</strong>:
+  </p>
+  <div class="callout danger">
+    <strong class="label">Non-Negotiable Hard Invariants (Never Relaxed)</strong>
+    <ul>
+      <li><strong>Zero Foreign-OS Logic in <code>g-0s-kernel</code>:</strong> The microkernel never contains Linux syscall tables, DRM ioctl structs, Windows IRP/WDF/NDIS semantics, ACPI AML interpreters, or device-specific quirks. It exposes only orthogonal hardware primitives (<code>Space</code>, <code>Thread</code>, <code>MemoryCap</code>, <code>IrqCap</code>, <code>IommuCap</code>, <code>VmCap</code>, IPC/Notify).</li>
+      <li><strong>Strict Kernel / Userspace Isolation Boundaries:</strong> All ACPI table parsing (<code>DMAR</code>/<code>IVRS</code>/<code>IORT</code>), PCIe enumeration policy, driver lifecycle supervision, and foreign ABI translation live in unprivileged userspace <code>Space</code>s.</li>
+      <li><strong>Mandatory Hardware DMA Confinement:</strong> No foreign driver (VM-hosted or shim-hosted) may ever receive bus-master DMA rights without an active hardware IOMMU translation domain bound to explicit <code>MemoryCap</code> frames.</li>
+      <li><strong>Least-Privilege Capability Confinement:</strong> Every driver compartment receives only its assigned device's BAR <code>MemoryCap</code>s, <code>IrqCap</code>s, <code>IommuCap</code> domain, and typed service <code>EndpointCap</code>s. No ambient filesystem, network, or physical RAM access exists.</li>
+    </ul>
+  </div>
+  <div class="callout warn">
+    <strong class="label">Architectural Guidelines (Not Artificial Blockers)</strong>
+    <p>
+      LOC-per-file and LOC-per-crate targets (such as V1's <code>budgets.toml</code> ceilings) remain <strong>architectural guidelines</strong> to encourage clean module decomposition, small audit surfaces, and fast review. When a V2 userspace host component (e.g., <code>svc-iommu</code>, a VMM monitor, or an ABI shim) legitimately requires clear, verbose hardware-table validation or state-machine code, clarity and soundness take precedence over artificial code-golfing—provided the hard isolation and zero-foreign-kernel-logic invariants remain unbroken.
+    </p>
+  </div>
+</section>
+
+<section id="s3">
+  <h2>3. Milestone #1: Mandatory Hardware IOMMU &amp; Fail-Closed ACS</h2>
+  <p>
+    Without hardware DMA remapping, a single buggy or compromised bus-mastering PCIe device (GPU, Wi-Fi card, Thunderbolt peripheral) can overwrite kernel page tables or steal secrets from any other <code>Space</code>, rendering CPU MMU isolation meaningless. Therefore, <strong>Milestone #1 of V2 is mandatory hardware IOMMU enforcement before any foreign driver host is enabled</strong>.
+  </p>
+
+  <h3>3.1 Split Architecture: Minimal Kernel Mechanism + Userspace <code>svc-iommu</code> Policy</h3>
+  <pre><code>┌────────────────────────────────────────────────────────────────────────┐
+│ Userspace: svc-iommu (Isolated Space, Zero Ambient RAM Rights)        │
+│  • Parses ACPI DMAR (Intel VT-d), IVRS (AMD-Vi), ARM IORT / SMMUv3    │
+│  • Walks PCIe ECAM topology &amp; verifies PCIe ACS capability flags      │
+│  • Computes minimal IOMMU Isolation Groups (fail-closed)              │
+│  • Requests IommuCap domains from kernel &amp; delegates scoped caps      │
+└───────────────────────────────┬────────────────────────────────────────┘
+                                │ IommuCap syscalls (bind BDF/StreamID,
+                                │ map/unmap IOVA -&gt; MemoryCap, flush IOTLB)
+┌───────────────────────────────▼────────────────────────────────────────┐
+│ g-0s-kernel: Minimal IOMMU Hardware Leaf (arch/x86_64 + arch/aarch64) │
+│  • Owns IOMMU register page &amp; root/context/STE/CD tables              │
+│  • Enforces MemoryCap ownership + CapRights::DMA before IOVA mapping  │
+│  • Captures DMA fault IRQs -&gt; kills/quarantines offending domain      │
+└────────────────────────────────────────────────────────────────────────┘</code></pre>
+
+  <h3>3.2 Platform Hardware Coverage</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Architecture / Silicon</th>
+        <th>Firmware Discovery Table (Parsed in <code>svc-iommu</code>)</th>
+        <th>Hardware Translation Engine</th>
+        <th>Key Enforcement Mechanism</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>x86_64</code> (Intel)</td>
+        <td>ACPI <code>DMAR</code> (DRHD, RMRR, ATSR)</td>
+        <td>Intel VT-d (Scalable / Legacy Root &amp; Context Tables)</td>
+        <td>Per-BDF DMA remapping + Interrupt Remapping Table (IRTE) blocking forged MSIs</td>
+      </tr>
+      <tr>
+        <td><code>x86_64</code> (AMD)</td>
+        <td>ACPI <code>IVRS</code> (IVHD, IVMD)</td>
+        <td>AMD-Vi (Device Table Entries + 4-level I/O Page Tables)</td>
+        <td>Per-BDF DTE translation + interrupt remapping + IOMMU event log fault trapping</td>
+      </tr>
+      <tr>
+        <td><code>aarch64</code></td>
+        <td>ACPI <code>IORT</code> (or Device Tree <code>iommus</code>)</td>
+        <td>ARM <code>SMMUv3</code> (Stream Table Entries + Stage-1/Stage-2 CDs)</td>
+        <td>Per-StreamID translation + GICv3 ITS device-ID isolation</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>3.3 Fail-Closed PCIe ACS IOMMU-Group Policy</h3>
+  <p>
+    PCIe switches and multi-function devices can route peer-to-peer DMA transactions directly between downstream functions unless PCIe <strong>Access Control Services (ACS)</strong> enforces upstream redirection to the IOMMU. <code>svc-iommu</code> enforces a strict <strong>fail-closed ACS policy</strong>:
+  </p>
+  <ol>
+    <li>For every PCIe device, <code>svc-iommu</code> walks the upstream bridge chain to the root complex and checks ACS Source Validation (SV), Request Redirection (RR), Completion Redirection (CR), Upstream Forwarding (UF), and Translation Blocking (TB).</li>
+    <li>Devices that lack full ACS isolation between them are placed into a single atomic <strong>IOMMU group</strong>.</li>
+    <li><strong>No cross-compartment group splitting:</strong> Two mutually untrusted driver compartments may NEVER be assigned different functions from the same IOMMU group. Either the entire group is bound to one compartment or the secondary device remains unbound.</li>
+    <li><strong>No silent bypass fallback:</strong> If hardware IOMMU is disabled in firmware, unsupported, or exhibits unmapped RMRR/IVMD conflicts with untrusted memory, <code>svc-iommu</code> refuses to issue a DMA-capable <code>IommuCap</code> to any foreign driver compartment. (Only the trusted V1 boot storage driver may operate in explicit recovery mode when IOMMU is unavailable.)</li>
+    <li><strong>DMA fault containment:</strong> Any out-of-bounds DMA read/write triggers an IOMMU fault interrupt; the kernel disables bus-mastering for that domain, revokes active mappings, and delivers a fault notification to the supervisor for clean compartment restart or quarantine.</li>
+  </ol>
+</section>
+
+<section id="s4">
+  <h2>4. Hybrid Foreign Driver Architecture</h2>
+  <p>
+    A single hosting mechanism cannot optimally serve both rapidly evolving monolithic kernel drivers and stable userspace driver ABIs. g-0s V2 therefore combines two complementary, capability-isolated execution models under one uniform g-0s service-bus protocol:
+  </p>
+  <pre><code>                   ┌─────────────────────────────────────────────┐
+                   │ Native g-0s Services &amp; Compositor (EL0/R3) │
+                   │  (ui-sbm, compositor, net-router, audio)   │
+                   └──────▲──────────────────────────────▲───────┘
+                          │ Typed SPSC Rings +           │ Typed SPSC Rings +
+                          │ GpuBufDesc / MemoryCap       │ MemoryCap
+        ┌─────────────────┴───────────────┐  ┌───────────┴──────────────────────┐
+        │ Model A: VmCap Micro-Compartment│  │ Model B: Userspace ABI Shim      │
+        │  • Minimal Linux/GKI kernel     │  │  • Pure EL0/Ring-3 Space         │
+        │  • Single passed-through device │  │  • Windows UMDF 2.0 -&gt; NDIS/KMDF │
+        │  • GPU (DRM), Wi-Fi 7, BT, SOF, │  │  • Android Treble AIDL/HIDL HALs │
+        │    Camera ISP, USB4             │  │  • DriverKit .dext-style service │
+        │  • Confined by EPT/Stage-2 +    │  │  • Confined by CPU MMU +         │
+        │    mandatory IommuCap domain    │  │    mandatory IommuCap domain     │
+        └─────────────────┬───────────────┘  └───────────┬──────────────────────┘
+                          │ VmCap + IommuCap             │ MemoryCap + IrqCap + IommuCap
+        ┌─────────────────▼──────────────────────────────▼──────────────────────┐
+        │          g-0s-kernel (Hardware Primitives Only — Zero Foreign OS)     │
+        └───────────────────────────────────────────────────────────────────────┘</code></pre>
+</section>
+
+<section id="s5">
+  <h2>5. <code>VmCap</code> Per-Device Linux/GKI Micro-Compartments</h2>
+  <p>
+    For complex, fast-moving hardware where upstream Linux/GKI drivers are the de facto reference implementation (GPUs, Wi-Fi 7, Bluetooth, SOF audio, ISPs), g-0s isolates <strong>each device (or atomic IOMMU group)</strong> inside its own disposable micro-VM supervised by a minimal userspace VMM monitor:
+  </p>
+  <ul>
+    <li><strong>Minimal Kernel Primitive (<code>VmCap</code>):</strong> <code>g-0s-kernel</code> exposes only hardware virtualization execution—creating a guest physical address table (Intel EPT / AMD NPT / ARM Stage-2 via <code>VmCap</code>), binding <code>MemoryCap</code>s and MMIO regions, injecting virtual interrupts, and entering/exiting the vCPU via <code>sys_vm_enter</code>. Device emulation, virtio/SPSC transport glue, and boot-image loading live entirely in the userspace VMM monitor.</li>
+    <li><strong>Single-Device Blast Radius:</strong> The Wi-Fi 7 micro-compartment sees ONLY the Wi-Fi PCIe BAR, its IRQ, its private RAM budget, and an SPSC Ethernet/802.11 frame ring to g-0s networking. A kernel panic or remote RCE inside the Linux Wi-Fi driver crashes only that compartment; the g-0s supervisor resets the PCIe function (FLR), flushes its <code>IommuCap</code> domain, and cold-restarts the micro-compartment without affecting display, storage, or other drivers.</li>
+    <li><strong>Stripped GKI-Aligned Guest Payload:</strong> Each micro-compartment boots a tiny, deterministic, read-only Linux/GKI-compatible driver kernel (no initramfs bloat, no systemd, no ambient filesystems, direct kernel-boot entry in &lt;50 ms) containing only the target subsystem (e.g., <code>drm/amdgpu</code> or <code>iwlwifi</code>) plus a lightweight g-0s SPSC virtqueue/bridge agent.</li>
+    <li><strong>Direct Hardware Passthrough:</strong> The assigned PCIe device's BAR MMIO pages are mapped directly into the compartment's EPT/Stage-2 table, and its DMA is translated 1:1 through its dedicated hardware <code>IommuCap</code> domain—delivering native bare-metal throughput without trap-and-emulate overhead on data paths.</li>
+  </ul>
+</section>
+
+<section id="s6">
+  <h2>6. Userspace ABI Shims: Windows 10, Treble HALs &amp; DriverKit</h2>
+  <p>
+    Where a foreign driver ecosystem already exposes a clean, ABI-stable contract—especially userspace driver frameworks—g-0s hosts those drivers directly inside native EL0/Ring-3 <code>Space</code>s via modular userspace ABI shims (0 bytes installed unless needed):
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Ecosystem</th>
+        <th>Rollout Order &amp; Scope</th>
+        <th>g-0s Shim Mechanism</th>
+        <th>Explicit Non-Goals</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Windows 10 Drivers</strong></td>
+        <td><strong>Phase 1:</strong> <code>UMDF 2.0</code> (userspace WDF).<br><strong>Phase 2:</strong> Selective <code>NDIS</code> (NICs) and <code>KMDF</code> (USB/HID/sensor classes).</td>
+        <td>PE/COFF loader in isolated <code>Space</code> + userspace WDF/UMDF/NDIS shim library translating MMIO, DMA scatter-gather, and interrupt DPCs to <code>MemoryCap</code>, <code>IommuCap</code>, and <code>IrqCap</code>.</td>
+        <td><strong>Explicitly skip WDDM.</strong> WDDM's deep coupling to <code>dxgkrnl.sys</code>, VidMM, and DirectX scheduler is unnecessary when Linux DRM + DRM Native Context handles GPUs cleanly.</td>
+      </tr>
+      <tr>
+        <td><strong>Android Treble HALs</strong></td>
+        <td>Stable AIDL / HIDL vendor HAL binaries (audio, sensors, GNSS, camera metadata, power).</td>
+        <td>Hosted inside an isolated EL0 <code>Space</code> with capability-backed Binder SPSC transport (shared with <code>RFC-0003</code>) and scoped hardware caps.</td>
+        <td>No monolithic Android init or ambient SELinux-bypassing vendor partitions.</td>
+      </tr>
+      <tr>
+        <td><strong>DriverKit (<code>.dext</code>) Model</strong></td>
+        <td>Architectural template + optional Phase-3 userspace shim for open DriverKit-compatible drivers.</td>
+        <td>Message-passed userspace driver lifecycle mirroring DriverKit's explicit entitlement/capability model onto g-0s <code>.g-0s.meta</code> capability manifests.</td>
+        <td>No proprietary macOS IOKit kernel extensions (<code>.kext</code>) or Apple-licensed binaries.</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="s7">
+  <h2>7. Zero-Copy GPU / Vulkan / DMA-BUF Spine</h2>
+  <p>
+    Graphics is the hardest performance and security boundary in any microkernel OS. Traditional virtualized GPUs (VirGL, software GL translation, or heavyweight command-stream serialization) add high CPU overhead, shader-compilation stalls, and a massive host-side attack surface. g-0s V2 adopts <strong>DRM Native Context</strong> paired with a unified zero-copy <strong><code>GpuBufDesc</code></strong> swapchain:
+  </p>
+
+  <h3>7.1 DRM Native Context Data Path</h3>
+  <pre><code>┌─────────────────────────────────────────────────────────────────────────┐
+│ Unprivileged Client Space (Native UI, compat-linux, Wine/DXVK, Android) │
+│   • Runs upstream Mesa Vulkan ICD directly: RADV (AMD) / ANV (Intel)    │
+│   • Compiles shaders &amp; builds native GPU command buffers in Client RAM  │
+│   • Submits lightweight CS/ioctl descriptors over lock-free SPSC Ring   │
+└────────────────────────────────┬────────────────────────────────────────┘
+                                 │ SPSC Ring + shared MemoryCap BOs
+                                 │ (Zero command-stream re-parsing / zero copy)
+┌────────────────────────────────▼────────────────────────────────────────┐
+│ GPU VmCap Micro-Compartment (Isolated Linux DRM: amdgpu / xe / i915)    │
+│   • Validates BO handles &amp; per-client GPU VM address spaces (PPGTT)     │
+│   • Submits command rings directly to physical GPU via passthrough BAR  │
+│   • Signals completion via shared fence NotifyCap                       │
+└────────────────────────────────┬────────────────────────────────────────┘
+                                 │ Physical PCIe + Mandatory IommuCap
+┌────────────────────────────────▼────────────────────────────────────────┐
+│ Physical GPU &amp; Display Engine (Direct Scanout / KMS Atomic Commit)      │
+└─────────────────────────────────────────────────────────────────────────┘</code></pre>
+
+  <ul>
+    <li><strong>Why DRM Native Context:</strong> Upstream Mesa already supports DRM Native Context (<code>virtio-gpu</code> native context for <code>amdgpu</code>, <code>msm</code>/<code>freedreno</code>, <code>i915</code>/<code>xe</code>). Heavy user-mode driver work (SPIR-V/NIR shader compilation, pipeline state, descriptor builds) stays in the untrusted client <code>Space</code>—never in the compositor or host. The GPU micro-compartment executes only the thin kernel DRM scheduler/memory-manager ioctls, yielding near-bare-metal Vulkan performance (typically &gt;95% native FPS).</li>
+    <li><strong>Multi-Client Isolation:</strong> Each client gets its own hardware GPU virtual address space (PPGTT / GPUVM) and private SPSC submission channel; one crashing client or malformed shader triggers a GPU ring reset without crashing other apps or the compositor.</li>
+  </ul>
+
+  <h3>7.2 Unified <code>GpuBufDesc</code> Compositor Swapchain</h3>
+  <p>
+    Every graphical producer on g-0s—native <code>ui-sbm</code> / Wayland-class compositor clients, <code>compat-linux</code> Mesa/Vulkan apps, <code>compat-win10</code> DXVK/VKD3D-Proton games, and <code>compat-android</code> Gralloc/ANGLE surfaces—exchanges frames through a single zero-copy ABI descriptor:
+  </p>
+  <pre><code>#[repr(C)]
+pub struct GpuBufDesc {
+    pub mem_cap: CapId,          // Shared MemoryCap / DMA-BUF backing pages
+    pub acquire_fence: CapId,    // NotifyCap signaled when producer finishes rendering
+    pub release_fence: CapId,    // NotifyCap signaled when compositor/scanout releases buffer
+    pub width: u32,
+    pub height: u32,
+    pub drm_fourcc: u32,         // Standard DRM pixel format (e.g., XRGB8888, ABGR8888)
+    pub drm_modifier: u64,       // Tiling / compression modifier (Linear, AMD DCC, Intel CCS)
+    pub plane_count: u32,
+    pub _pad: u32,
+    pub strides: [u32; 4],
+    pub offsets: [u32; 4],
+}</code></pre>
+  <p>
+    Because <code>GpuBufDesc</code> carries explicit capability handles (<code>mem_cap</code>, <code>acquire_fence</code>, <code>release_fence</code>) plus standard DRM format/modifier metadata, the g-0s compositor can hand full-screen client buffers directly to the display controller (direct scanout) with <strong>zero pixel copies</strong> across native, Linux, Windows, and Android workloads alike.
+  </p>
+</section>
+
+<section id="s8">
+  <h2>8. <code>g-0s-abi v0.2</code> Driver-Host Primitives</h2>
+  <p>
+    Extending the frozen 14-syscall <code>g-0s-abi v0.1</code> surface to support V2 foreign driver hosting adds only minimal, orthogonal hardware capabilities—keeping <code>g-0s-kernel</code> free of policy and foreign-OS knowledge:
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>ABI Addition</th>
+        <th>Kind</th>
+        <th>Responsibility</th>
+        <th>Authority / Safety Rule</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>CapType::Iommu</code> (<code>IommuCap</code>)</td>
+        <td>Capability</td>
+        <td>Represents a hardware IOMMU translation domain bound to one PCIe BDF / StreamID (or atomic ACS group).</td>
+        <td>Only <code>svc-iommu</code> may mint domains from root hardware cap; mapping requires valid <code>MemoryCap</code> with <code>CapRights::DMA</code>.</td>
+      </tr>
+      <tr>
+        <td><code>sys_iommu_ctrl</code></td>
+        <td>Syscall</td>
+        <td>Bind/unbind device ID, map/unmap <code>(iova, mem_cap, rights)</code>, flush IOTLB, read fault record.</td>
+        <td>Fail-closed on unaligned pages, missing <code>CapRights::DMA</code>, or already-bound BDFs.</td>
+      </tr>
+      <tr>
+        <td><code>CapType::Vm</code> (<code>VmCap</code>)</td>
+        <td>Capability</td>
+        <td>Represents a hardware-virtualized guest address space (EPT/NPT/Stage-2) + vCPU state.</td>
+        <td>Scoped memory budget; guest physical mappings backed strictly by delegated <code>MemoryCap</code>s.</td>
+      </tr>
+      <tr>
+        <td><code>sys_vm_enter</code></td>
+        <td>Syscall</td>
+        <td>Enter guest vCPU until VM-exit (MMIO/PIO/IRQ/hypercall/halt) and return exit reason to userspace VMM monitor.</td>
+        <td>Interruptible by host scheduler preemption; zero device emulation inside <code>g-0s-kernel</code>.</td>
+      </tr>
+      <tr>
+        <td><code>GpuBufDesc</code></td>
+        <td>ABI Struct</td>
+        <td>Canonical zero-copy DMA-BUF / Vulkan / Gralloc swapchain descriptor passed over IPC/SPSC rings.</td>
+        <td><code>#[repr(C)]</code> POD verified by compile-time <code>ABI_SCHEMA_HASH</code>; carries only capability handles, never raw physical addresses.</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="s9">
+  <h2>9. Failure Containment, Crash Recovery &amp; Verification Gates</h2>
+  <p>
+    Every V2 driver-host milestone must ship with deterministic Tier 1 DST models (in <code>~/gh/g-0s/sim</code>) and real hardware/hypervisor verification (Tier 3a ARM64 HVF + Tier 3b x86_64 KVM + Tier 4 bare-metal HIL):
+  </p>
+  <ul class="checklist">
+    <li><strong>V2-M1 (Mandatory IOMMU Gate):</strong> <code>svc-iommu</code> parses ACPI <code>DMAR</code>/<code>IVRS</code> and ARM <code>IORT</code>/<code>SMMUv3</code>; Tier 1 DST fuzzes malformed ACPI tables and non-ACS topologies (&ge;10,000 seeds); injected rogue DMA outside mapped <code>IommuCap</code> bounds faults cleanly and is blocked in hardware on Tier 3b/Tier 4.</li>
+    <li><strong>V2-M2 (<code>VmCap</code> Micro-Compartment Gate):</strong> <code>sys_vm_enter</code> boots a minimal Linux driver micro-compartment for an isolated PCIe device (e.g., VirtIO-net or passed-through Wi-Fi/NVMe), exchanges frames over SPSC rings, and survives injected guest kernel panics via automatic FLR + domain flush + respawn.</li>
+    <li><strong>V2-M3 (DRM Native Context + <code>GpuBufDesc</code> Gate):</strong> Unprivileged client running Mesa Vulkan submits native command buffers over SPSC ring to the isolated GPU <code>VmCap</code> and presents zero-copy <code>GpuBufDesc</code> frames to the compositor with verified CRC32C and direct-scanout path.</li>
+    <li><strong>V2-M4 (Userspace ABI Shim Gate):</strong> First Windows <code>UMDF 2.0</code> or Android Treble HAL driver runs in an isolated EL0/Ring-3 <code>Space</code> with zero ambient authority, passing capability-boundary fault injection without crashing host services.</li>
+  </ul>
+</section>
+
+<footer>
+  g-0s (Good-OS) · RFC-0002 v0.1 · V2 Platform &amp; Foreign Driver Hosting Architecture · License: AGPL-3.0
+</footer>
+
+</div>
+</body>
+</html>
