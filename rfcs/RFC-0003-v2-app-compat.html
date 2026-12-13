@@ -406,9 +406,19 @@ fn sys_wait_many(items_ptr: *mut WaitItem, count: u32, flags: u32, timeout_ns: u
         <td><span class="badge ok">Landed &amp; HVF-Verified</span></td>
       </tr>
       <tr>
+        <td><code>g-0s-abi v0.3</code> Hardware Guest TLS</td>
+        <td><code>ABI_MINOR = 3</code>, <code>RestrictedState.tls</code> (<code>TPIDR_EL0</code> on <code>aarch64</code> and <code>IA32_FS_BASE</code> MSR <code>0xC000_0100</code> on <code>x86_64</code> saved/restored across <code>sys_restricted_enter_hw</code>), and 10,000-seed concurrent guest TLS isolation DST</td>
+        <td><span class="badge ok">Landed (Wave 6)</span></td>
+      </tr>
+      <tr>
         <td><code>compat-linux</code></td>
         <td>Zero-<code>unsafe</code> Starnix-model <code>LinuxProcess</code>, ELF64 <code>ET_EXEC</code>/<code>ET_DYN</code> W^X + <code>auxv</code> loader, expanded capability-confined POSIX syscall surface, live bare-metal/HVF EL0 <code>sys_restricted_enter</code> Linux guest execution (<code>SYS_write</code> + <code>SYS_exit_group</code> intercepted by userspace <code>compat-linux</code> with <code>hw_restricted_exits &gt;= 2</code> and <code>linux_el0_guest_verified: true</code>)</td>
         <td><span class="badge ok">Landed &amp; HVF-Verified</span></td>
+      </tr>
+      <tr>
+        <td><code>compat-linux</code> (musl / BusyBox &amp; <code>memfs</code>)</td>
+        <td>Expanded musl/BusyBox POSIX syscalls (<code>writev</code>, <code>readv</code>, <code>mprotect</code>, <code>arch_prctl</code> <code>ARCH_SET_FS</code>, <code>gettid</code>, <code>getuid</code>, <code>geteuid</code>, <code>getgid</code>, <code>getegid</code>, <code>set_robust_list</code>), capability-scoped read-only <code>memfs</code> (<code>/etc/os-release</code>, fail-closed <code>-ENOENT</code>/<code>-EACCES</code>), and upgraded 4-exit TLS-verified live EL0 Linux guest (<code>hw_restricted_exits &gt;= 4</code>) on Tier 3a Apple Silicon HVF</td>
+        <td><span class="badge ok">Landed (Wave 6)</span></td>
       </tr>
       <tr>
         <td><code>compat-android</code></td>
