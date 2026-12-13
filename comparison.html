@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>g-0s — OS Landscape Comparison</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">g-0s</span>
+      <span>Good-OS Docs</span>
+    </a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="index.html">Overview</a>
+      <a class="active" href="comparison.html">Comparison</a>
+      <a href="architecture.html">Architecture</a>
+      <a href="roadmap.html">Roadmap</a>
+      <a href="status.html">Status</a>
+      <a href="rfcs/RFC-0001-v1-mvp.html">RFCs</a>
+      <a href="https://github.com/g-0s">GitHub</a>
+    </nav>
+    <div class="nav-actions">
+      <button id="theme-toggle" class="theme-btn" type="button">Dark</button>
+    </div>
+  </div>
+</header>
+
+<div class="shell">
+  <aside class="sidebar" aria-label="On this page">
+    <p class="sidebar-title">On This Page</p>
+    <ul class="toc-list">
+      <li><a href="#thesis">Why Build g-0s?</a></li>
+      <li><a href="#matrix">11-OS &times; 11-Dim Matrix</a></li>
+      <li><a href="#intersection">5-Pillar Intersection</a></li>
+      <li><a href="#breakdown">Project Breakdown</a></li>
+      <li><a href="#os-linux">Linux</a></li>
+      <li><a href="#os-harmony">HarmonyOS / HongMeng</a></li>
+      <li><a href="#os-fuchsia">Fuchsia / Zircon</a></li>
+      <li><a href="#os-sel4">seL4 + Microkit / LionsOS</a></li>
+      <li><a href="#os-asterinas">Asterinas</a></li>
+      <li><a href="#os-genode">Genode / Sculpt</a></li>
+      <li><a href="#os-hubris">Oxide Hubris</a></li>
+      <li><a href="#os-arceos">ArceOS</a></li>
+      <li><a href="#os-redox">Redox OS</a></li>
+      <li><a href="#os-theseus">Theseus OS</a></li>
+    </ul>
+  </aside>
+
+  <main class="content">
+    <header class="hero">
+      <p class="overline">Landscape Analysis · Architectural Differentiation</p>
+      <h1>What <code>g-0s</code> Has That No Other OS Combines</h1>
+      <p class="lead">
+        A brutally honest comparison against ten world-class operating systems—documenting what each pioneered,
+        what <code>g-0s</code> explicitly borrows from them, and why intersecting five specific engineering constraints
+        leaves an empty set among existing open-source projects.
+      </p>
+      <div class="badges">
+        <span class="badge built">11 Operating Systems</span>
+        <span class="badge progress">11 Engineering Dimensions</span>
+        <span class="badge v2">Honest V1 vs V2 Badging</span>
+      </div>
+    </header>
+
+    <section class="card" id="thesis">
+      <h2><span>Why Build <code>g-0s</code> Instead of Forking an Existing OS?</span></h2>
+      <p>
+        Starting a new microkernel OS is only justified when no existing codebase can satisfy the joint invariants
+        without rewriting its core. <code>g-0s</code> begins from a concrete product anchor—replacing two ~80 MiB Linux
+        recovery images in <code>smart-boot-menu</code> with a signed <code>~512 KiB</code> memory-safe OS that fits
+        inside Windows' default 100 MiB ESP—while scaling cleanly toward a 2027 desktop/workstation host without
+        inheriting POSIX kernel debt, C memory unsafety, multi-hour monorepo builds, or hand-written GPU driver entropy.
+      </p>
+      <div class="callout ok">
+        <span class="callout-title">Standing on Shoulders, Not Reinventing Wheels</span>
+        <code>g-0s</code> does not claim to out-prove seL4's Isabelle/HOL theorems or out-ship Linux's 30-year driver tree.
+        Instead, it fuses proven microkernel primitives from seL4, Hubris, Genode, LionsOS, Fuchsia, HarmonyOS, and Linux
+        into one cohesive, auditable, sub-second-iteration system.
+      </div>
+    </section>
+
+    <section class="card" id="matrix">
+      <h2><span>Full 11-OS &times; 11-Dimension Comparison Matrix</span></h2>
+      <p>
+        Legend: <span class="pill yes">Yes</span> Native / shipped &nbsp;
+        <span class="pill partial">Partial</span> Limited, optional, or research scope &nbsp;
+        <span class="pill v2">V2</span> Designed / in-progress in <code>g-0s</code> V2 (not yet full V1) &nbsp;
+        <span class="pill no">No</span> Absent or architectural non-goal.
+      </p>
+      <div class="matrix-controls" role="group" aria-label="Matrix filters">
+        <button type="button" class="filter-btn active" data-matrix-filter="all">All 11 Dimensions</button>
+        <button type="button" class="filter-btn" data-matrix-filter="pillars">5 Core Pillars Only</button>
+        <button type="button" class="filter-btn" data-matrix-filter="highlight">Highlight g-0s Column</button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="matrix" id="os-matrix">
+          <thead>
+            <tr>
+              <th>Dimension</th>
+              <th>Linux</th>
+              <th>HarmonyOS</th>
+              <th>Fuchsia</th>
+              <th>seL4 / LionsOS</th>
+              <th>Asterinas</th>
+              <th>Genode</th>
+              <th>Hubris</th>
+              <th>ArceOS</th>
+              <th>Redox</th>
+              <th>Theseus</th>
+              <th class="col-g-0s">g-0s</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-pillar="1">
+              <td><strong>1. Memory-safe core (Rust)</strong></td>
+              <td class="center"><span class="pill partial">Partial</span></td>
+              <td class="center"><span class="pill partial">Partial</span></td>
+              <td class="center"><span class="pill partial">Partial</span></td>
+              <td class="center"><span class="pill partial">Partial</span></td>
+              <td class="center"><span class="pill yes">Yes</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill yes">Yes</span></td>
+              <td class="center"><span class="pill yes">Yes</span></td>
+              <td class="center"><span class="pill yes">Yes</span></td>
+              <td class="center"><span class="pill yes">Yes</span></td>
+              <td class="center col-g-0s"><span class="pill yes">Yes</span></td>
+            </tr>
+            <tr data-pillar="1">
+              <td><strong>2. Hardware MMU microkernel isolation</strong></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill yes">Yes</span></td>
+              <td class="center"><span class="pill yes">Yes</span></td>
+              <td class="center"><span class="pill yes">Yes</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill yes">Yes</span></td>
+              <td class="center"><span class="pill partial">Partial</span></td>
+              <td class="center"><span class="pill partial">Partial</span></td>
+              <td class="center"><span class="pill yes">Yes</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center col-g-0s"><span class="pill yes">Yes</span></td>
+            </tr>
+            <tr data-pillar="1">
+              <td><strong>3. Zero runtime kernel heap (NASA P10)</strong></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill yes">Yes</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill partial">Partial</span></td>
+              <td class="center"><span class="pill yes">Yes</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center col-g-0s"><span class="pill yes">Yes</span></td>
+            </tr>
+            <tr data-pillar="0">
+              <td><strong>4. Zero POSIX / legacy in core ABI</strong></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill partial">Partial</span></td>
+              <td class="center"><span class="pill yes">Yes</span></td>
+              <td class="center"><span class="pill yes">Yes</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill yes">Yes</span></td>
+              <td class="center"><span class="pill yes">Yes</span></td>
+              <td class="center"><span class="pill partial">Partial</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill yes">Yes</span></td>
+              <td class="center col-g-0s"><span class="pill yes">Yes</span></td>
+            </tr>
+            <tr data-pillar="0">
+              <td><strong>5. 64-bit multi-arch UEFI PC boot</strong></td>
+              <td class="center"><span class="pill yes">Yes</span></td>
+              <td class="center"><span class="pill partial">Partial</span></td>
+              <td class="center"><span class="pill yes">Yes</span></td>
+              <td class="center"><span class="pill partial">Partial</span></td>
+              <td class="center"><span class="pill yes">Yes</span></td>
+              <td class="center"><span class="pill yes">Yes</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill partial">Partial</span></td>
+              <td class="center"><span class="pill yes">Yes</span></td>
+              <td class="center"><span class="pill partial">Partial</span></td>
+              <td class="center col-g-0s"><span class="pill yes">Yes</span></td>
+            </tr>
+            <tr data-pillar="1">
+              <td><strong>6. Single-repo binary composition (ABI hash)</strong></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill partial">Partial</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill partial">Partial</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center col-g-0s"><span class="pill yes">Yes</span></td>
+            </tr>
+            <tr data-pillar="1">
+              <td><strong>7. No-VM host-native DST &amp; OS harness</strong></td>
+              <td class="center"><span class="pill partial">Partial</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill partial">Partial</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill partial">Partial</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center col-g-0s"><span class="pill yes">Yes</span></td>
+            </tr>
+            <tr data-pillar="1">
+              <td><strong>8. Human-locked agent verification ratchets</strong></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center col-g-0s"><span class="pill yes">Yes</span></td>
+            </tr>
+            <tr data-pillar="1">
+              <td><strong>9. Foreign OS driver reuse strategy</strong></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill partial">Partial</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill partial">Partial</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill yes">Yes</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center col-g-0s"><span class="pill v2">V2</span></td>
+            </tr>
+            <tr data-pillar="1">
+              <td><strong>10. Optional HW-accel multi-OS app layers</strong></td>
+              <td class="center"><span class="pill partial">Partial</span></td>
+              <td class="center"><span class="pill partial">Partial</span></td>
+              <td class="center"><span class="pill partial">Partial</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill partial">Partial</span></td>
+              <td class="center"><span class="pill partial">Partial</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill partial">Partial</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center col-g-0s"><span class="pill v2">V2</span></td>
+            </tr>
+            <tr data-pillar="0">
+              <td><strong>11. Fully open-source &amp; auditable</strong></td>
+              <td class="center"><span class="pill yes">Yes</span></td>
+              <td class="center"><span class="pill no">No</span></td>
+              <td class="center"><span class="pill yes">Yes</span></td>
+              <td class="center"><span class="pill yes">Yes</span></td>
+              <td class="center"><span class="pill yes">Yes</span></td>
+              <td class="center"><span class="pill yes">Yes</span></td>
+              <td class="center"><span class="pill yes">Yes</span></td>
+              <td class="center"><span class="pill yes">Yes</span></td>
+              <td class="center"><span class="pill yes">Yes</span></td>
+              <td class="center"><span class="pill yes">Yes</span></td>
+              <td class="center col-g-0s"><span class="pill yes">Yes</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="muted" style="font-size:12.5px;color:var(--muted);">
+        Notes: Hubris uses MPU isolation on 32-bit Cortex-M (not 64-bit MMU UEFI). Theseus uses single-address-space Rust type safety (SASOS) without per-process MMU isolation.
+        HarmonyOS NEXT / HongMeng microkernel core is proprietary (OpenHarmony is a distinct subset). Fuchsia's kernel (Zircon) is C++, with Rust in userspace/Starnix.
+        <code>g-0s</code> rows 9 &amp; 10 are marked <span class="pill v2">V2</span> because ABI v0.2 primitives, zero-<code>unsafe</code> policy crates, and live EL0 <code>compat-linux</code> probe have landed, while full upstream Linux/Win10/Android driver &amp; desktop payloads remain V2 milestones.
+      </p>
+    </section>
+
+    <section class="card" id="intersection">
+      <h2><span>The Unique 5-Pillar Intersection</span></h2>
+      <p>
+        Each of the five pillars below exists individually (or in pairs) across the OS landscape, but requiring all five
+        simultaneously narrows every existing candidate out of the intersection:
+      </p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 880 340" role="img" aria-label="5-Pillar Intersection Grid Showing Empty Set Among Existing OSes">
+          <!-- Column Headers (5 Pillars) -->
+          <rect x="20" y="16" width="158" height="58" rx="7" class="svg-box-built" />
+          <text x="99" y="37" text-anchor="middle" class="svg-built-txt">PILLAR 1</text>
+          <text x="99" y="53" text-anchor="middle" class="svg-sub">Rust Zero-Heap</text>
+          <text x="99" y="66" text-anchor="middle" class="svg-sub">64-bit MMU Microkernel</text>
+
+          <rect x="190" y="16" width="158" height="58" rx="7" class="svg-box-built" />
+          <text x="269" y="37" text-anchor="middle" class="svg-built-txt">PILLAR 2</text>
+          <text x="269" y="53" text-anchor="middle" class="svg-sub">0SFS Signed</text>
+          <text x="269" y="66" text-anchor="middle" class="svg-sub">Binary Composition</text>
+
+          <rect x="360" y="16" width="158" height="58" rx="7" class="svg-box-built" />
+          <text x="439" y="37" text-anchor="middle" class="svg-built-txt">PILLAR 3</text>
+          <text x="439" y="53" text-anchor="middle" class="svg-sub">No-VM Host DST</text>
+          <text x="439" y="66" text-anchor="middle" class="svg-sub">&amp; In-Process OS</text>
+
+          <rect x="530" y="16" width="158" height="58" rx="7" class="svg-box-built" />
+          <text x="609" y="37" text-anchor="middle" class="svg-built-txt">PILLAR 4</text>
+          <text x="609" y="53" text-anchor="middle" class="svg-sub">Locked Oracles &amp;</text>
+          <text x="609" y="66" text-anchor="middle" class="svg-sub">Anti-Hack Ratchets</text>
+
+          <rect x="700" y="16" width="160" height="58" rx="7" class="svg-box-v2" />
+          <text x="780" y="37" text-anchor="middle" class="svg-v2-txt">PILLAR 5 (V2)</text>
+          <text x="780" y="53" text-anchor="middle" class="svg-sub">IOMMU Foreign Drivers</text>
+          <text x="780" y="66" text-anchor="middle" class="svg-sub">&amp; Multi-OS Apps</text>
+
+          <!-- Closest Peers Per Pillar -->
+          <rect x="20" y="92" width="158" height="106" rx="6" class="svg-box-alt" />
+          <text x="99" y="112" text-anchor="middle" class="svg-title">Closest Peers</text>
+          <text x="99" y="132" text-anchor="middle" class="svg-sub">seL4 (C, not Rust)</text>
+          <text x="99" y="148" text-anchor="middle" class="svg-sub">Hubris (32-bit MCU)</text>
+          <text x="99" y="164" text-anchor="middle" class="svg-sub">Redox (heap + POSIX)</text>
+          <text x="99" y="180" text-anchor="middle" class="svg-sub">Asterinas (monolithic)</text>
+
+          <rect x="190" y="92" width="158" height="106" rx="6" class="svg-box-alt" />
+          <text x="269" y="112" text-anchor="middle" class="svg-title">Closest Peers</text>
+          <text x="269" y="132" text-anchor="middle" class="svg-sub">Genode Goa / Depot</text>
+          <text x="269" y="148" text-anchor="middle" class="svg-sub">Fuchsia SDK pkgs</text>
+          <text x="269" y="168" text-anchor="middle" class="svg-sub">None enforce .meta</text>
+          <text x="269" y="182" text-anchor="middle" class="svg-sub">ABI hash + &lt;1s boot</text>
+
+          <rect x="360" y="92" width="158" height="106" rx="6" class="svg-box-alt" />
+          <text x="439" y="112" text-anchor="middle" class="svg-title">Closest Peers</text>
+          <text x="439" y="132" text-anchor="middle" class="svg-sub">Linux UML / KUnit</text>
+          <text x="439" y="148" text-anchor="middle" class="svg-sub">Fuchsia host tests</text>
+          <text x="439" y="168" text-anchor="middle" class="svg-sub">None run 10k-seed</text>
+          <text x="439" y="182" text-anchor="middle" class="svg-sub">full-OS DST in 42 ms</text>
+
+          <rect x="530" y="92" width="158" height="106" rx="6" class="svg-box-alt" />
+          <text x="609" y="112" text-anchor="middle" class="svg-title">Closest Peers</text>
+          <text x="609" y="136" text-anchor="middle" class="svg-sub">Empty set in OS</text>
+          <text x="609" y="152" text-anchor="middle" class="svg-sub">ecosystem (no locked</text>
+          <text x="609" y="168" text-anchor="middle" class="svg-sub">ratchets + asm HW</text>
+          <text x="609" y="184" text-anchor="middle" class="svg-sub">trap counters)</text>
+
+          <rect x="700" y="92" width="160" height="106" rx="6" class="svg-box-alt" />
+          <text x="780" y="112" text-anchor="middle" class="svg-title">Closest Peers</text>
+          <text x="780" y="132" text-anchor="middle" class="svg-sub">Genode DDE / VMM</text>
+          <text x="780" y="148" text-anchor="middle" class="svg-sub">Fuchsia Starnix</text>
+          <text x="780" y="164" text-anchor="middle" class="svg-sub">QubesOS (Xen heavy)</text>
+          <text x="780" y="180" text-anchor="middle" class="svg-sub">None unify all 4 OSes</text>
+
+          <!-- Convergence Lines -->
+          <path d="M 99 198 L 99 224 L 440 224 L 440 246" class="svg-line-accent" />
+          <path d="M 269 198 L 269 224" class="svg-line-accent" />
+          <path d="M 439 198 L 439 246" class="svg-line-accent" />
+          <path d="M 609 198 L 609 224 L 440 224" class="svg-line-accent" />
+          <path d="M 780 198 L 780 224 L 440 224" class="svg-line-v2" />
+
+          <!-- Intersection Box -->
+          <rect x="130" y="248" width="620" height="76" rx="10" class="svg-box-accent" />
+          <text x="440" y="272" text-anchor="middle" class="svg-accent-txt">P1 &#x2229; P2 &#x2229; P3 &#x2229; P4 &#x2229; P5 = { g-0s }</text>
+          <text x="440" y="292" text-anchor="middle" class="svg-sub">Existing open-source OSes in the full 5-way intersection: &#x2205; (0)</text>
+          <text x="440" y="309" text-anchor="middle" class="svg-mono">2,782 LOC Rust Core · 512 KiB Signed Image · 42 ms 10k-Seed DST · Mandatory V2 IOMMU</text>
+        </svg>
+        <figcaption>Figure 2: Intersecting all five engineering constraints shows why g-0s was built from scratch while borrowing the strongest mechanisms from each peer.</figcaption>
+      </figure>
+    </section>
+
+    <section class="card" id="breakdown">
+      <h2><span>Honest Project-by-Project Breakdown</span></h2>
+      <p>
+        For every peer operating system, here is what it genuinely excels at, what <code>g-0s</code> intentionally adapts
+        from its design, and the concrete architectural reason we did not fork it.
+      </p>
+
+      <article class="os-card" id="os-linux">
+        <div class="os-card-head">
+          <h3>1. Linux</h3>
+          <span class="badge">Monolithic C (+ Rust drivers) · GPL-2.0</span>
+        </div>
+        <dl class="os-dl">
+          <div><dt>What it does better / pioneered:</dt> <dd>Unmatched hardware coverage, industrial-strength schedulers, BPF/<code>sched_ext</code>, <code>io_uring</code>, KVM, and the global upstream driver ecosystem.</dd></div>
+          <div><dt>What <code>g-0s</code> borrows:</dt> <dd><code>io_uring</code>-inspired lock-free SPSC submission/completion rings, <code>sched_ext</code>-style decoupled scheduling policy direction, and—in V2—unmodified upstream Linux/GKI drivers hosted inside disposable <code>VmCap</code> micro-compartments + <code>DRM Native Context</code>.</dd></div>
+          <div><dt>Why we didn't fork it:</dt> <dd>&gt;30M LOC monolithic C kernel with shared Ring-0 address space, massive dynamic kernel heap, and ~80 MiB recovery UKIs. One buggy Wi-Fi or GPU driver compromises the entire kernel.</dd></div>
+        </dl>
+      </article>
+
+      <article class="os-card" id="os-harmony">
+        <div class="os-card-head">
+          <h3>2. HarmonyOS / HongMeng</h3>
+          <span class="badge warn">Proprietary Microkernel Core (OpenHarmony Subset)</span>
+        </div>
+        <dl class="os-dl">
+          <div><dt>What it does better / pioneered:</dt> <dd>Consumer-scale deployment of a microkernel architecture with fine-grained QoS task scheduling, purgeable memory reclamation, and cross-device distributed soft-bus orchestration.</dd></div>
+          <div><dt>What <code>g-0s</code> borrows:</dt> <dd>QoS priority/budget discipline for V2 SMP scheduling, purgeable memory concepts for graphics/caches, and multi-device capability forwarding (<code>0SFS/rc</code> direction).</dd></div>
+          <div><dt>Why we didn't fork it:</dt> <dd>The HongMeng microkernel core is closed-source and proprietary; it cannot be independently audited, verified, or distributed under <code>AGPL-3.0</code>.</dd></div>
+        </dl>
+      </article>
+
+      <article class="os-card" id="os-fuchsia">
+        <div class="os-card-head">
+          <h3>3. Fuchsia / Zircon (+ Starnix)</h3>
+          <span class="badge">C++ Capability Kernel + Rust Userspace · BSD/MIT</span>
+        </div>
+        <dl class="os-dl">
+          <div><dt>What it does better / pioneered:</dt> <dd>Clean capability-based non-POSIX ABI, FIDL typed IPC, component framework, and <strong>Starnix</strong> + <code>zx_restricted_enter</code> proving unmodified Linux binaries can run fast in userspace without kernel POSIX code.</dd></div>
+          <div><dt>What <code>g-0s</code> borrows:</dt> <dd>Direct inspiration for <code>sys_restricted_enter</code> (<code>g-0s-abi v0.2</code>) and the pure-userspace Starnix model for <code>compat-linux</code>, plus zero ambient authority component manifests.</dd></div>
+          <div><dt>Why we didn't fork it:</dt> <dd>Zircon is a ~200k+ LOC C++ kernel with a large dynamic kernel heap, heavy Bazel/GN monorepo build infrastructure, and no foreign-OS driver reuse strategy (requiring custom drivers for every board).</dd></div>
+        </dl>
+      </article>
+
+      <article class="os-card" id="os-sel4">
+        <div class="os-card-head">
+          <h3>4. seL4 (+ Microkit &amp; LionsOS)</h3>
+          <span class="badge">Formally Verified C Microkernel · GPL-2.0</span>
+        </div>
+        <dl class="os-dl">
+          <div><dt>What it does better / pioneered:</dt> <dd>Machine-checked formal proofs of functional correctness, integrity, and confidentiality; zero dynamic kernel allocation via untyped memory; and LionsOS's ultra-fast lock-free SPSC data-plane architecture.</dd></div>
+          <div><dt>What <code>g-0s</code> borrows:</dt> <dd>Fixed-pool inline Capability Derivation Tree (CDT) slots with zero kernel heap, explicit user-supplied memory budgets for kernel objects, and LionsOS's dual-path control IPC + lock-free SPSC shared-memory rings.</dd></div>
+          <div><dt>Why we didn't fork it:</dt> <dd>seL4's C codebase and verification toolchain optimize for static embedded/aerospace deployments rather than dynamic 64-bit UEFI PC hardware, Rust memory safety, single-repo binary composition, or host-native DST.</dd></div>
+        </dl>
+      </article>
+
+      <article class="os-card" id="os-asterinas">
+        <div class="os-card-head">
+          <h3>5. Asterinas</h3>
+          <span class="badge">Rust Framekernel · MPL-2.0</span>
+        </div>
+        <dl class="os-dl">
+          <div><dt>What it does better / pioneered:</dt> <dd>The <strong>framekernel</strong> discipline—confining all <code>unsafe</code> Rust to a minimal OS framework (OSTD) while keeping kernel services in safe Rust—and strong Linux ABI compatibility.</dd></div>
+          <div><dt>What <code>g-0s</code> borrows:</dt> <dd>Strict confinement of <code>unsafe</code> code (<code>#![forbid(unsafe_code)]</code> across all pure services, V1 drivers, and all 6 V2 policy crates, enforced automatically by <code>g-0s-oracles</code>).</dd></div>
+          <div><dt>Why we didn't fork it:</dt> <dd>Asterinas is a Linux-ABI monolithic framekernel (shared kernel address space, dynamic heap, POSIX baked into the kernel), so a driver hang or non-memory logic fault still lives inside Ring-0 and cannot host non-POSIX personalities cleanly.</dd></div>
+        </dl>
+      </article>
+
+      <article class="os-card" id="os-genode">
+        <div class="os-card-head">
+          <h3>6. Genode / Sculpt (+ Goa &amp; DDE)</h3>
+          <span class="badge">C++ OS Framework · AGPL-3.0</span>
+        </div>
+        <dl class="os-dl">
+          <div><dt>What it does better / pioneered:</dt> <dd>Decades of real-world capability-based desktop daily-driving (Sculpt OS), recursive resource trading, Goa/Depot binary package composition, and DDE (Device Driver Environment) reuse of Linux/BSD drivers in userspace.</dd></div>
+          <div><dt>What <code>g-0s</code> borrows:</dt> <dd><code>AGPL-3.0</code> copyleft discipline, signed binary component composition (evolved into 0SFS + <code>.g-0s.meta</code> ABI hashes), and pragmatic foreign driver reuse (evolved into IOMMU-enforced <code>VmCap</code> micro-compartments + ABI shims).</dd></div>
+          <div><dt>Why we didn't fork it:</dt> <dd>Large C++ framework without Rust memory safety, no zero-heap microkernel core written in Rust, and no sub-second host-native DST or human-locked anti-reward-hacking oracle harness.</dd></div>
+        </dl>
+      </article>
+
+      <article class="os-card" id="os-hubris">
+        <div class="os-card-head">
+          <h3>7. Oxide Hubris</h3>
+          <span class="badge">Rust Embedded Microkernel · MPL-2.0</span>
+        </div>
+        <dl class="os-dl">
+          <div><dt>What it does better / pioneered:</dt> <dd>Razor-clean Rust microkernel engineering: zero dynamic kernel allocation, synchronous register-only IPC with strictly non-blocking replies (immune to server DoS), automatic supervisor task restart on fault, and tiny auditable code size.</dd></div>
+          <div><dt>What <code>g-0s</code> borrows:</dt> <dd>Directly inspires <code>g-0s-kernel</code>'s 6-register synchronous RPC, non-blocking <code>IpcReplyRecv</code> DoS immunity, zero runtime kernel heap, and supervisor crash-recovery loop (proven in <code>398 &mu;s</code> on real EL0 NVMe).</dd></div>
+          <div><dt>Why we didn't fork it:</dt> <dd>Hubris is purpose-built for statically flashed 32-bit ARM/RISC-V microcontrollers with MPU regions—not 64-bit multi-arch UEFI PCs with 4-level MMUs, PCIe ECAM/IOMMU, dynamic ELF64 loading, or desktop app layers.</dd></div>
+        </dl>
+      </article>
+
+      <article class="os-card" id="os-arceos">
+        <div class="os-card-head">
+          <h3>8. ArceOS</h3>
+          <span class="badge">Modular Rust Unikernel/Monolithic · Apache-2.0/MIT</span>
+        </div>
+        <dl class="os-dl">
+          <div><dt>What it does better / pioneered:</dt> <dd>Clean modular Rust crate decomposition spanning unikernel, monolithic, and hypervisor configurations across <code>x86_64</code>, <code>aarch64</code>, and <code>riscv64</code>.</dd></div>
+          <div><dt>What <code>g-0s</code> borrows:</dt> <dd>Clean multi-arch Rust HAL modularity and trait-driven hardware abstraction across all three 64-bit architectures.</dd></div>
+          <div><dt>Why we didn't fork it:</dt> <dd>Primarily a unikernel/monolithic library OS with dynamic heap allocation and POSIX layers rather than a zero-heap capability microkernel with strict hardware MMU isolation per driver.</dd></div>
+        </dl>
+      </article>
+
+      <article class="os-card" id="os-redox">
+        <div class="os-card-head">
+          <h3>9. Redox OS</h3>
+          <span class="badge">Rust Microkernel · MIT</span>
+        </div>
+        <dl class="os-dl">
+          <div><dt>What it does better / pioneered:</dt> <dd>Proved a complete, self-hosting Rust microkernel desktop OS is viable, with clean URL-scheme IPC (<code>everything is a URL</code>) and a rich pure-Rust userspace ecosystem (Orbital, relibc).</dd></div>
+          <div><dt>What <code>g-0s</code> borrows:</dt> <dd>Pure-Rust userspace ergonomics and clear separation of display/storage/input drivers into isolated user processes.</dd></div>
+          <div><dt>Why we didn't fork it:</dt> <dd>Redox relies on a dynamic kernel heap, POSIX-flavored scheme semantics in its core design, full-tree builds rather than ABI-hashed binary composition, and native driver rewrites rather than IOMMU-confined foreign driver hosting.</dd></div>
+        </dl>
+      </article>
+
+      <article class="os-card" id="os-theseus">
+        <div class="os-card-head">
+          <h3>10. Theseus OS</h3>
+          <span class="badge">Rust SASOS Research OS · MIT</span>
+        </div>
+        <dl class="os-dl">
+          <div><dt>What it does better / pioneered:</dt> <dd>Intralingual design pushing Rust ownership and lifetimes across OS state management, enabling live state-spill-free component replacement and unwind-based fault recovery in a single address space.</dd></div>
+          <div><dt>What <code>g-0s</code> borrows:</dt> <dd>Minimal shared mutable state between components and clean, stateless/recoverable driver restart boundaries.</dd></div>
+          <div><dt>Why we didn't fork it:</dt> <dd>Single-address-space isolation relies on trusting the Rust compiler for all loaded code—making it fundamentally unable to isolate untrusted C/C++ foreign OS drivers, proprietary GPU blobs, or unmodified Linux/Windows binaries behind hardware MMU + IOMMU boundaries.</dd></div>
+        </dl>
+      </article>
+    </section>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <span><strong>g-0s (Good-OS)</strong> · OS Landscape Comparison · Licensed under <code>AGPL-3.0</code></span>
+  <span>Next: <a href="architecture.html">Canonical Technical Architecture &rarr;</a></span>
+</footer>
+
+</body>
+</html>

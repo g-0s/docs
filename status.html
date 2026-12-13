@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>g-0s — Live Telemetry &amp; Verification Status Dashboard</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">g-0s</span>
+      <span>Good-OS Docs</span>
+    </a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="index.html">Overview</a>
+      <a href="comparison.html">Comparison</a>
+      <a href="architecture.html">Architecture</a>
+      <a href="roadmap.html">Roadmap</a>
+      <a class="active" href="status.html">Status</a>
+      <a href="rfcs/RFC-0001-v1-mvp.html">RFCs</a>
+      <a href="https://github.com/g-0s">GitHub</a>
+    </nav>
+    <div class="nav-actions">
+      <button id="theme-toggle" class="theme-btn" type="button">Dark</button>
+    </div>
+  </div>
+</header>
+
+<div class="shell">
+  <aside class="sidebar" aria-label="On this page">
+    <p class="sidebar-title">On This Page</p>
+    <ul class="toc-list">
+      <li><a href="#summary">Executive KPIs</a></li>
+      <li><a href="#tiers">Tier 0–4 Matrix</a></li>
+      <li><a href="#oracles">6 Locked Oracles</a></li>
+      <li><a href="#loc-audit">LOC &amp; unsafe Audit</a></li>
+      <li><a href="#sizes">ELF &amp; Image Sizes</a></li>
+      <li><a href="#repos">Local Git Snapshot</a></li>
+      <li><a href="#regen">Auto-Sync Script</a></li>
+    </ul>
+    <div class="sidebar-meta">
+      <div><strong>Generated:</strong> 2026-12-13 08:20 UTC</div>
+      <div><strong>ABI Source:</strong> <code>v0.2</code></div>
+      <div><strong>V2 Hash:</strong><br><code>0x66d4c81b3eb1c557</code></div>
+      <div><strong>/pkg/ Hash:</strong><br><code>0xc947561703da694a</code></div>
+    </div>
+  </aside>
+
+  <main class="content">
+    <header class="hero">
+      <p class="overline">Live Workspace Audit · Generated Automatically by docs/scripts/sync-status.py</p>
+      <h1><code>g-0s</code> Telemetry, Budgets &amp; Verification Dashboard</h1>
+      <p class="lead">
+        Zero-hand-edited metrics pulled directly from <code>oracles/budgets.toml</code>, live Rust source trees,
+        release ELFs, <code>g-0s.github.io/pkg/index.json</code> (20 signed V1 packages), and verified
+        Tier 0–3a hardware JSONL telemetry.
+      </p>
+      <div class="badges">
+        <span class="badge built">T0–T3a: PASS (20/20 HVF)</span>
+        <span class="badge progress">V2 ABI v0.2 + 6 Zero-Unsafe Policy Crates</span>
+        <span class="badge warn">Tier 3b x86_64 KVM: Pending LAN HIL</span>
+      </div>
+    </header>
+
+    <section class="card" id="summary">
+      <h2><span>Verified Headline Metrics</span></h2>
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-label">g-0s-kernel Core</div>
+          <div class="kpi-value">2,782 LOC</div>
+          <div class="kpi-sub">Ceiling: 3,000 &middot; 16/25 <code>unsafe</code></div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Signed aarch64 Image</div>
+          <div class="kpi-value">532.0 KiB</div>
+          <div class="kpi-sub">544,768 B vs 2.5 MiB ceiling (4.8&times; headroom)</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Signed x86_64 Image</div>
+          <div class="kpi-value">668.0 KiB</div>
+          <div class="kpi-sub">684,032 B vs 2.5 MiB ceiling (3.8&times; headroom)</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">HVF Real EL0 Boot-to-UI</div>
+          <div class="kpi-value">37.95 ms</div>
+          <div class="kpi-sub">37,948 &mu;s vs 50,000 &mu;s budget</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Cross-Space IPC RT</div>
+          <div class="kpi-value">1,669 ns</div>
+          <div class="kpi-sub">40 timer ticks @ 24 MHz (<code>CNTPCT_EL0</code>)</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Live NVMe Crash Respawn</div>
+          <div class="kpi-value">398 &mu;s</div>
+          <div class="kpi-sub">Budget: &le;5,000 &mu;s &middot; CRC32C <code>0xaaa6ee23</code></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="tiers">
+      <h2><span>Verification Pyramid Status (Tiers 0–4)</span></h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tier / Gate</th>
+              <th>Status</th>
+              <th>Measured Evidence</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Tier 0</strong> — Static, 3-Arch Build, NASA Lint, Budgets &amp; Sign</td>
+              <td><span class="badge built">PASS</span></td>
+              <td><code>2,687 ms</code>; 0 warnings across <code>aarch64</code>, <code>x86_64</code>, <code>riscv64</code>; <code>core::fmt</code> absent in kernel/init/drivers.</td>
+            </tr>
+            <tr>
+              <td><strong>Tier 1</strong> — 10,000-Seed Deterministic DST</td>
+              <td><span class="badge built">PASS</span></td>
+              <td><code>42 ms</code> (target <code>&lt;1,000 ms</code>); capability, IPC, and NVMe fault fuzzing.</td>
+            </tr>
+            <tr>
+              <td><strong>Tier 1-V2</strong> — 10,000-Seed V2 IOMMU/VM/DriverKit/Compat DST</td>
+              <td><span class="badge progress">BUILT / IN PROGRESS</span></td>
+              <td><code>MockIommu</code>, <code>MockVmCompartment</code>, <code>MockDriverKitHost</code>, Win10/GPU fault &amp; <code>RestrictedEnter</code> trap-loop fuzzing via <code>--tier 1-v2</code>.</td>
+            </tr>
+            <tr>
+              <td><strong>Tier 2</strong> — Host In-Process Multi-Service OS + 6 Oracles</td>
+              <td><span class="badge built">PASS</span></td>
+              <td><code>&lt;1 ms</code> (0 ms); 3 UI frames rendered; <code>drv-nvme</code> live restart in <code>7 &mu;s</code>.</td>
+            </tr>
+            <tr>
+              <td><strong>Tier 3a</strong> — Apple M5 HVF Real <code>aarch64</code> EL0 Hardware Boot</td>
+              <td><span class="badge built">PASS (20/20)</span></td>
+              <td><code>302 ms</code> QEMU wall-clock; <code>boot_to_ui_us=37,948</code>; <code>hw_el0_entries=152</code>, <code>hw_svc_traps=150</code>, <code>hw_switches=106</code>, <code>hw_aborts=2</code>; NVMe pre/post CRC <code>0xaaa6ee23</code>; <code>sbm-gfx</code> FB CRC <code>0x38eb2109</code>; V2 EL0 Linux guest verified.</td>
+            </tr>
+            <tr>
+              <td><strong>SBM Integration</strong> — <code>sbm-uefi</code> (<code>feat/g-0s-v1</code>) HVF E2E</td>
+              <td><span class="badge built">PASS</span></td>
+              <td><code>345 ms</code> full chain: <code>EDK2 &rarr; sbm.efi &rarr; sbm_trial_once.json &rarr; g-0s-uefi-stub.efi &rarr; g-0s.img &rarr; 5 EL0 Spaces &rarr; PSCI exit</code>.</td>
+            </tr>
+            <tr>
+              <td><strong>Tier 3b</strong> — Remote LAN <code>x86_64</code> KVM HIL</td>
+              <td><span class="badge warn">PENDING HIL</span></td>
+              <td>All <code>x86_64</code> Ring-3/WDT/PCIe ELFs compile cleanly &amp; pass static audit; zero local TCG run on Apple Silicon. Configure <code>~/.config/g-0s/hil.toml</code> and run <code>g-0s-forge test --tier 3b</code>.</td>
+            </tr>
+            <tr>
+              <td><strong>Tier 4</strong> — Physical <code>x86_64</code> Bare-Metal USB/ESP Trial</td>
+              <td><span class="badge warn">GATED ON T3b</span></td>
+              <td>Staged via <code>docs/run-bare-metal-test.sh</code> (one-shot <code>sbm_trial_once.json</code> cleared pre-jump + 15 s hardware WDT rollback).</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="oracles">
+      <h2>
+        <span>6 Human-Locked Hardware Oracles (Tier 3a HVF Real EL0)</span>
+        <span class="badge built">6/6 PASS</span>
+      </h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Oracle</th>
+              <th class="num">Timer Ticks (24 MHz)</th>
+              <th class="num">Converted Time</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>oracle_kernel_read_trap</code></td><td class="num">135 ticks</td><td class="num">5,791 ns</td><td><span class="badge built">PASS</span></td></tr><tr><td><code>oracle_wx_enforcement</code></td><td class="num">88 ticks</td><td class="num">3,625 ns</td><td><span class="badge built">PASS</span></td></tr><tr><td><code>oracle_forged_cap</code></td><td class="num">140 ticks</td><td class="num">5,833 ns</td><td><span class="badge built">PASS</span></td></tr><tr><td><code>oracle_ipc_dos_immunity</code></td><td class="num">40 ticks</td><td class="num">1,669 ns</td><td><span class="badge built">PASS</span></td></tr><tr><td><code>oracle_driver_crash_recovery</code></td><td class="num">9,572 ticks</td><td class="num">398,833 ns</td><td><span class="badge built">PASS</span></td></tr><tr><td><code>oracle_ota_trial_rollback</code></td><td class="num">118 ticks</td><td class="num">4,959 ns</td><td><span class="badge built">PASS</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="loc-audit">
+      <h2>
+        <span>Live Source LOC &amp; <code>unsafe</code> Ratchet Audit</span>
+        <span class="badge built">SYNCED TO budgets.toml</span>
+      </h2>
+      <p>
+        Non-test LOC and <code>unsafe</code> block counts scanned live across <code>~/gh/g-0s/*</code> using the
+        exact rules in <code>oracles/src/lint.rs</code> (modularity cap: every non-test <code>.rs</code> file
+        <code>&lt;1,000</code> LOC; all 6 V2 policy crates enforce <code>#![forbid(unsafe_code)]</code>).
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Crate / Component</th>
+              <th>Tier</th>
+              <th class="num">LOC</th>
+              <th class="num">LOC Cap</th>
+              <th>Budget Headroom</th>
+              <th class="num">unsafe</th>
+              <th class="num">unsafe Cap</th>
+              <th>Audit</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>g-0s-abi</code></td><td>V1 Core</td><td class="num">579</td><td class="num">600</td><td><span class="meter warn" title="96% of ceiling"><span style="width:96%"></span></span> <small>96%</small></td><td class="num">0</td><td class="num">0</td><td><span class="badge built">PASS</span></td></tr><tr><td><code>g-0s-kernel/core</code></td><td>V1 Core</td><td class="num">2,782</td><td class="num">3,000</td><td><span class="meter warn" title="93% of ceiling"><span style="width:93%"></span></span> <small>93%</small></td><td class="num">16</td><td class="num">25</td><td><span class="badge built">PASS</span></td></tr><tr><td><code>g-0s-kernel/arch/aarch64 (HAL)</code></td><td>V1 Arch</td><td class="num">398</td><td class="num">600</td><td><span class="meter" title="66% of ceiling"><span style="width:66%"></span></span> <small>66%</small></td><td class="num">16</td><td class="num">20</td><td><span class="badge built">PASS</span></td></tr><tr><td><code>g-0s-kernel/arch/aarch64/iommu.rs</code></td><td>V2 Leaf</td><td class="num">273</td><td class="num">600</td><td><span class="meter" title="46% of ceiling"><span style="width:46%"></span></span> <small>46%</small></td><td class="num">2</td><td class="num">20</td><td><span class="badge built">PASS</span></td></tr><tr><td><code>g-0s-kernel/arch/x86_64 (HAL)</code></td><td>V1 Arch</td><td class="num">456</td><td class="num">600</td><td><span class="meter" title="76% of ceiling"><span style="width:76%"></span></span> <small>76%</small></td><td class="num">21</td><td class="num">28</td><td><span class="badge built">PASS</span></td></tr><tr><td><code>g-0s-kernel/arch/x86_64/iommu.rs</code></td><td>V2 Leaf</td><td class="num">284</td><td class="num">600</td><td><span class="meter" title="47% of ceiling"><span style="width:47%"></span></span> <small>47%</small></td><td class="num">3</td><td class="num">28</td><td><span class="badge built">PASS</span></td></tr><tr><td><code>g-0s-kernel/arch/riscv64 (HAL)</code></td><td>V1 Arch</td><td class="num">67</td><td class="num">600</td><td><span class="meter" title="11% of ceiling"><span style="width:11%"></span></span> <small>11%</small></td><td class="num">0</td><td class="num">&mdash;</td><td><span class="badge built">PASS</span></td></tr><tr><td><code>compat-android</code></td><td>V2 Policy</td><td class="num">1,065</td><td class="num">2,000</td><td><span class="meter" title="53% of ceiling"><span style="width:53%"></span></span> <small>53%</small></td><td class="num">0</td><td class="num">0</td><td><span class="badge built">PASS</span></td></tr><tr><td><code>compat-linux</code></td><td>V2 Policy</td><td class="num">1,357</td><td class="num">2,000</td><td><span class="meter" title="68% of ceiling"><span style="width:68%"></span></span> <small>68%</small></td><td class="num">0</td><td class="num">0</td><td><span class="badge built">PASS</span></td></tr><tr><td><code>drv-gop</code></td><td>V1 Driver</td><td class="num">145</td><td class="num">1,000</td><td><span class="meter" title="14% of ceiling"><span style="width:14%"></span></span> <small>14%</small></td><td class="num">0</td><td class="num">12</td><td><span class="badge built">PASS</span></td></tr><tr><td><code>drv-hid</code></td><td>V1 Driver</td><td class="num">137</td><td class="num">1,000</td><td><span class="meter" title="14% of ceiling"><span style="width:14%"></span></span> <small>14%</small></td><td class="num">0</td><td class="num">12</td><td><span class="badge built">PASS</span></td></tr><tr><td><code>drv-host-driverkit</code></td><td>V2 Policy</td><td class="num">911</td><td class="num">2,000</td><td><span class="meter" title="46% of ceiling"><span style="width:46%"></span></span> <small>46%</small></td><td class="num">0</td><td class="num">0</td><td><span class="badge built">PASS</span></td></tr><tr><td><code>drv-host-gpu</code></td><td>V2 Policy</td><td class="num">505</td><td class="num">2,000</td><td><span class="meter" title="25% of ceiling"><span style="width:25%"></span></span> <small>25%</small></td><td class="num">0</td><td class="num">0</td><td><span class="badge built">PASS</span></td></tr><tr><td><code>drv-host-win10</code></td><td>V2 Policy</td><td class="num">1,039</td><td class="num">2,000</td><td><span class="meter" title="52% of ceiling"><span style="width:52%"></span></span> <small>52%</small></td><td class="num">0</td><td class="num">0</td><td><span class="badge built">PASS</span></td></tr><tr><td><code>drv-nvme</code></td><td>V1 Driver</td><td class="num">590</td><td class="num">1,000</td><td><span class="meter" title="59% of ceiling"><span style="width:59%"></span></span> <small>59%</small></td><td class="num">0</td><td class="num">12</td><td><span class="badge built">PASS</span></td></tr><tr><td><code>drv-serial</code></td><td>V1 Driver</td><td class="num">83</td><td class="num">1,000</td><td><span class="meter" title="8% of ceiling"><span style="width:8%"></span></span> <small>8%</small></td><td class="num">0</td><td class="num">12</td><td><span class="badge built">PASS</span></td></tr><tr><td><code>drv-virtio-blk</code></td><td>V1 Driver</td><td class="num">147</td><td class="num">1,000</td><td><span class="meter" title="15% of ceiling"><span style="width:15%"></span></span> <small>15%</small></td><td class="num">0</td><td class="num">12</td><td><span class="badge built">PASS</span></td></tr><tr><td><code>drv-xhci</code></td><td>V1 Driver</td><td class="num">140</td><td class="num">1,000</td><td><span class="meter" title="14% of ceiling"><span style="width:14%"></span></span> <small>14%</small></td><td class="num">0</td><td class="num">12</td><td><span class="badge built">PASS</span></td></tr><tr><td><code>g-0s-bus</code></td><td>V1 Shared</td><td class="num">960</td><td class="num">1,000</td><td><span class="meter warn" title="96% of ceiling"><span style="width:96%"></span></span> <small>96%</small></td><td class="num">25</td><td class="num">&mdash;</td><td><span class="badge built">PASS</span></td></tr><tr><td><code>g-0s-init</code></td><td>V1 Service</td><td class="num">733</td><td class="num">1,000</td><td><span class="meter" title="73% of ceiling"><span style="width:73%"></span></span> <small>73%</small></td><td class="num">0</td><td class="num">0</td><td><span class="badge built">PASS</span></td></tr><tr><td><code>svc-iommu</code></td><td>V2 Policy</td><td class="num">1,081</td><td class="num">2,000</td><td><span class="meter" title="54% of ceiling"><span style="width:54%"></span></span> <small>54%</small></td><td class="num">0</td><td class="num">0</td><td><span class="badge built">PASS</span></td></tr><tr><td><code>svc-usb-core</code></td><td>V1 Service</td><td class="num">136</td><td class="num">1,000</td><td><span class="meter" title="14% of ceiling"><span style="width:14%"></span></span> <small>14%</small></td><td class="num">0</td><td class="num">0</td><td><span class="badge built">PASS</span></td></tr><tr><td><code>ui-sbm</code></td><td>V1 Service</td><td class="num">325</td><td class="num">1,000</td><td><span class="meter" title="32% of ceiling"><span style="width:32%"></span></span> <small>32%</small></td><td class="num">0</td><td class="num">0</td><td><span class="badge built">PASS</span></td></tr><tr><td><code>g-0s-sim</code></td><td>Tooling</td><td class="num">3,700</td><td class="num">&mdash;</td><td>&mdash;</td><td class="num">0</td><td class="num">0</td><td><span class="badge built">PASS</span></td></tr><tr><td><code>g-0s-oracles</code></td><td>Tooling</td><td class="num">971</td><td class="num">&mdash;</td><td>&mdash;</td><td class="num">9</td><td class="num">&mdash;</td><td><span class="badge built">PASS</span></td></tr><tr><td><code>g-0s-forge</code></td><td>Tooling</td><td class="num">1,663</td><td class="num">&mdash;</td><td>&mdash;</td><td class="num">3</td><td class="num">&mdash;</td><td><span class="badge built">PASS</span></td></tr><tr><td><code>g-0s-uefi-stub</code></td><td>Bootloader</td><td class="num">637</td><td class="num">&mdash;</td><td>&mdash;</td><td class="num">14</td><td class="num">&mdash;</td><td><span class="badge built">PASS</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="sizes">
+      <h2>
+        <span>Live Release ELF &amp; Signed Image Sizes</span>
+        <span class="badge built">ALL WITHIN CEILING</span>
+      </h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Artifact</th>
+              <th class="num">aarch64</th>
+              <th class="num">x86_64</th>
+              <th class="num">riscv64</th>
+              <th class="num">Ceiling</th>
+              <th><code>core::fmt</code></th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>g-0s-kernel</code></td><td class="num">70,768 B <small>(69.1 KiB)</small></td><td class="num">79,968 B <small>(78.1 KiB)</small></td><td class="num">63,544 B <small>(62.1 KiB)</small></td><td class="num">98,304 B <small>(96.0 KiB)</small></td><td>absent</td><td><span class="badge built">PASS</span></td></tr><tr><td><code>g-0s-init</code></td><td class="num">47,352 B <small>(46.2 KiB)</small></td><td class="num">47,920 B <small>(46.8 KiB)</small></td><td class="num">&mdash;</td><td class="num">49,152 B <small>(48.0 KiB)</small></td><td>absent</td><td><span class="badge built">PASS</span></td></tr><tr><td><code>drv-nvme</code></td><td class="num">17,456 B <small>(17.0 KiB)</small></td><td class="num">16,928 B <small>(16.5 KiB)</small></td><td class="num">&mdash;</td><td class="num">49,152 B <small>(48.0 KiB)</small></td><td>absent</td><td><span class="badge built">PASS</span></td></tr><tr><td><code>drv-gop</code></td><td class="num">10,784 B <small>(10.5 KiB)</small></td><td class="num">11,592 B <small>(11.3 KiB)</small></td><td class="num">&mdash;</td><td class="num">49,152 B <small>(48.0 KiB)</small></td><td>absent</td><td><span class="badge built">PASS</span></td></tr><tr><td><code>drv-serial</code></td><td class="num">8,928 B <small>(8.7 KiB)</small></td><td class="num">9,528 B <small>(9.3 KiB)</small></td><td class="num">&mdash;</td><td class="num">49,152 B <small>(48.0 KiB)</small></td><td>absent</td><td><span class="badge built">PASS</span></td></tr><tr><td><code>drv-virtio-blk</code></td><td class="num">8,936 B <small>(8.7 KiB)</small></td><td class="num">9,536 B <small>(9.3 KiB)</small></td><td class="num">&mdash;</td><td class="num">49,152 B <small>(48.0 KiB)</small></td><td>absent</td><td><span class="badge built">PASS</span></td></tr><tr><td><code>drv-xhci</code></td><td class="num">8,920 B <small>(8.7 KiB)</small></td><td class="num">9,520 B <small>(9.3 KiB)</small></td><td class="num">&mdash;</td><td class="num">49,152 B <small>(48.0 KiB)</small></td><td>absent</td><td><span class="badge built">PASS</span></td></tr><tr><td><code>svc-usb-core</code></td><td class="num">8,928 B <small>(8.7 KiB)</small></td><td class="num">9,528 B <small>(9.3 KiB)</small></td><td class="num">&mdash;</td><td class="num">49,152 B <small>(48.0 KiB)</small></td><td>absent</td><td><span class="badge built">PASS</span></td></tr><tr><td><code>drv-hid</code></td><td class="num">8,920 B <small>(8.7 KiB)</small></td><td class="num">9,520 B <small>(9.3 KiB)</small></td><td class="num">&mdash;</td><td class="num">49,152 B <small>(48.0 KiB)</small></td><td>absent</td><td><span class="badge built">PASS</span></td></tr><tr><td><code>ui-sbm (sbm-gfx + 99.4 KiB TTF)</code></td><td class="num">321,928 B <small>(314.4 KiB)</small></td><td class="num">452,832 B <small>(442.2 KiB)</small></td><td class="num">&mdash;</td><td class="num">524,288 B <small>(512.0 KiB)</small></td><td>UI-only (sbm-gfx)</td><td><span class="badge built">PASS</span></td></tr><tr><td><code>g-0s-uefi-stub.efi</code></td><td class="num">45,568 B <small>(44.5 KiB)</small></td><td class="num">56,320 B <small>(55.0 KiB)</small></td><td class="num">&mdash;</td><td class="num">&mdash;</td><td>absent</td><td><span class="badge built">PASS</span></td></tr><tr><td><code>Signed g-0s.img (10 ELFs)</code></td><td class="num">544,768 B <small>(532.0 KiB)</small></td><td class="num">684,032 B <small>(668.0 KiB)</small></td><td class="num">&mdash;</td><td class="num">2,621,440 B <small>(2560.0 KiB)</small></td><td>signed Ed25519</td><td><span class="badge built">PASS</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="repos">
+      <h2><span>Local 9-Repository Git Snapshot</span></h2>
+      <p>
+        Note: <code>docs</code>, <code>g-0s.github.io</code>, and <code>.github</code> are clean documentation/portal
+        repositories ready for human-reviewed publishing; other repos may reflect active in-flight V2 feature work in the local workspace.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Repository</th>
+              <th>Branch</th>
+              <th>Local HEAD</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><a href="https://github.com/g-0s/.github"><code>g-0s/.github</code></a></td><td><code>main</code></td><td><code>f4f7fcd</code></td></tr><tr><td><a href="https://github.com/g-0s/docs"><code>g-0s/docs</code></a></td><td><code>main</code></td><td><code>2101f4d</code></td></tr><tr><td><a href="https://github.com/g-0s/g-0s.github.io"><code>g-0s/g-0s.github.io</code></a></td><td><code>main</code></td><td><code>3cd15b2</code></td></tr><tr><td><a href="https://github.com/g-0s/abi"><code>g-0s/abi</code></a></td><td><code>main</code></td><td><code>86643ee</code></td></tr><tr><td><a href="https://github.com/g-0s/kernel"><code>g-0s/kernel</code></a></td><td><code>main</code></td><td><code>0df6c72</code></td></tr><tr><td><a href="https://github.com/g-0s/base"><code>g-0s/base</code></a></td><td><code>main</code></td><td><code>94f6d61</code></td></tr><tr><td><a href="https://github.com/g-0s/sim"><code>g-0s/sim</code></a></td><td><code>main</code></td><td><code>1722f10</code></td></tr><tr><td><a href="https://github.com/g-0s/forge"><code>g-0s/forge</code></a></td><td><code>main</code></td><td><code>c39c6bd</code></td></tr><tr><td><a href="https://github.com/g-0s/oracles"><code>g-0s/oracles</code></a></td><td><code>main</code></td><td><code>a082f08</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="regen">
+      <h2><span>Refresh This Dashboard Automatically (&lt;150 ms)</span></h2>
+      <p>
+        Re-run <code>docs/scripts/sync-status.py</code> anytime after a local build or <code>g-0s-forge test</code>
+        run—zero external dependencies, pure Python 3 stdlib:
+      </p>
+      <pre><code># Refresh directly from workspace source, target/, budgets.toml, and MORNING_REPORT.md
+~/gh/g-0s/docs/scripts/sync-status.py
+
+# Or ingest fresh JSONL output from a new g-0s-forge verification run
+~/gh/g-0s/forge/target/release/g-0s-forge test --tier 3a | tee /tmp/g-0s-t3a.jsonl
+~/gh/g-0s/docs/scripts/sync-status.py --jsonl /tmp/g-0s-t3a.jsonl</code></pre>
+    </section>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <span><strong>g-0s (Good-OS)</strong> · Live Telemetry Dashboard · Licensed under <code>AGPL-3.0</code></span>
+  <span>Generated 2026-12-13 08:20 UTC &middot; <a href="index.html">&larr; Back to Overview</a></span>
+</footer>
+
+</body>
+</html>

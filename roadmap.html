@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>g-0s — V1 to V2 (2027 SOTA) Roadmap</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">g-0s</span>
+      <span>Good-OS Docs</span>
+    </a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="index.html">Overview</a>
+      <a href="comparison.html">Comparison</a>
+      <a href="architecture.html">Architecture</a>
+      <a class="active" href="roadmap.html">Roadmap</a>
+      <a href="status.html">Status</a>
+      <a href="rfcs/RFC-0001-v1-mvp.html">RFCs</a>
+      <a href="https://github.com/g-0s">GitHub</a>
+    </nav>
+    <div class="nav-actions">
+      <button id="theme-toggle" class="theme-btn" type="button">Dark</button>
+    </div>
+  </div>
+</header>
+
+<div class="shell">
+  <aside class="sidebar" aria-label="On this page">
+    <p class="sidebar-title">On This Page</p>
+    <ul class="toc-list">
+      <li><a href="#v1-anchor">V1 Anchor (SBM Takeover)</a></li>
+      <li><a href="#v2-drivers">V2 #1: Foreign Driver Host</a></li>
+      <li><a href="#iommu">Mandatory IOMMU (M1)</a></li>
+      <li><a href="#driver-models">Hybrid Driver Hosting</a></li>
+      <li><a href="#v2-apps">V2 #2: App Compat Layers</a></li>
+      <li><a href="#spine">Unified Accel Spine</a></li>
+      <li><a href="#compat-layers">5 Optional App Layers</a></li>
+      <li><a href="#milestones">Honest Milestone Tracker</a></li>
+    </ul>
+    <div class="sidebar-meta">
+      <div><strong>Living Specs:</strong></div>
+      <div><a href="rfcs/RFC-0001-v1-mvp.html">RFC-0001 (V1 MVP)</a></div>
+      <div><a href="rfcs/RFC-0002-v2-platform-driver-host.html">RFC-0002 (V2 Drivers)</a></div>
+      <div><a href="rfcs/RFC-0003-v2-app-compat.html">RFC-0003 (V2 Apps)</a></div>
+    </div>
+  </aside>
+
+  <main class="content">
+    <header class="hero">
+      <p class="overline">Strategic Roadmap · V1 Anchor &rarr; V2 (2027 SOTA Platform)</p>
+      <h1>From a 512 KiB Boot-Recovery OS to Universal Foreign Driver &amp; App Hosting</h1>
+      <p class="lead">
+        <code>g-0s</code> delivers immediate production value in V1 by replacing ~160 MiB of Linux recovery images inside
+        <code>smart-boot-menu</code>, then pivots decisively in V2 to beat hardware driver entropy and unlock
+        full-speed Linux, Windows 10, Android, and scoped Darwin workloads—with zero foreign code inside <code>g-0s-kernel</code>.
+      </p>
+      <div class="badges">
+        <span class="badge built">V1 Core: BUILT &amp; HVF-VERIFIED</span>
+        <span class="badge progress">V2 Primitives &amp; Policy Crates: IN PROGRESS</span>
+        <span class="badge v2">Full Upstream Payloads: PLANNED (V2)</span>
+      </div>
+    </header>
+
+    <section class="card" id="v1-anchor">
+      <h2>
+        <span>1. V1 Anchor: Replacing <code>smart-boot-menu</code>'s 160 MiB Linux Recovery UKIs</span>
+        <span class="badge built">BUILT (V1 · ARM64 HVF)</span>
+      </h2>
+      <p>
+        Shipping an OS with no real consumer fails. <code>g-0s</code> V1 targets a concrete systems pain point in
+        <code>smart-boot-menu</code>: its dual-slot Linux recovery UKIs consume <strong>75–81 MiB each (~160 MiB total)</strong>,
+        overflowing Windows' default <strong>100 MiB EFI System Partition (ESP)</strong> and forcing risky partition resizing.
+      </p>
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-label">Legacy Linux SBM UKIs (2 slots)</div>
+          <div class="kpi-value">~160 MiB</div>
+          <div class="kpi-sub">Exceeds default 100 MiB Windows ESP</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">g-0s Signed Recovery Image</div>
+          <div class="kpi-value">512–664 KiB</div>
+          <div class="kpi-sub"><code>aarch64</code> 512 KiB · <code>x86_64</code> 664 KiB (&gt;240&times; smaller)</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Total ESP Footprint Target</div>
+          <div class="kpi-value">1–3 MiB</div>
+          <div class="kpi-sub">Includes <code>sbm.efi</code> + <code>g-0s-uefi-stub.efi</code> + A/B <code>g-0s.img</code></div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Live SBM &rarr; g-0s HVF E2E</div>
+          <div class="kpi-value">345 ms</div>
+          <div class="kpi-sub"><code>boot_to_ui_us = 38,457 &mu;s</code> · real <code>sbm-gfx</code> + NVMe</div>
+        </div>
+      </div>
+      <p>
+        <strong>Honest V1 Status:</strong> On <code>aarch64</code> HVF, the full chain
+        <code>EDK2 &rarr; sbm.efi (feat/g-0s-v1) &rarr; sbm_trial_once.json &rarr; g-0s-uefi-stub.efi &rarr; g-0s.img &rarr; 5 EL0 Spaces (NVMe + real sbm-gfx + 6/6 oracles)</code>
+        passes reliably (<span class="badge built">BUILT (V1)</span>). On <code>x86_64</code>, all ELFs, Ring-3 assembly,
+        PCIe NVMe discovery, and ACPI <code>WDAT</code>/Intel <code>iTCO</code>/AMD <code>SP5100</code> watchdog code compile
+        and pass static audits, and await first live execution on a LAN Linux KVM node (<span class="badge warn">TIER 3b PENDING</span>)
+        before Tier 4 physical laptop flashing.
+      </p>
+    </section>
+
+    <section class="card" id="v2-drivers">
+      <h2>
+        <span>2. V2 Priority #1: Universal Foreign OS Driver Hosting</span>
+        <span class="badges">
+          <span class="badge progress">IN PROGRESS (RFC-0002)</span>
+          <span class="badge v2">PLANNED (V2)</span>
+        </span>
+      </h2>
+      <p>
+        <strong>Strategic Pivot:</strong> Stop hand-writing hundreds of complex hardware drivers from scratch.
+        Modern 3D GPUs (AMD RDNA / Intel Xe / NVIDIA GSP), Wi-Fi 7, Bluetooth, SOF audio DSPs, camera ISPs, and
+        USB4/Thunderbolt controllers accumulate millions of lines of silicon errata maintained by vendors for Linux and Windows.
+        <code>g-0s</code> keeps only <strong>~5 tiny native bootstrap drivers</strong> (<code>drv-serial</code>,
+        <code>drv-gop</code>, <code>drv-virtio-blk</code>, <code>drv-nvme</code>, minimal boot USB-HID) and invests once in
+        turning <code>g-0s</code> into an <strong>IOMMU-isolated foreign driver host</strong>.
+      </p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 880 340" role="img" aria-label="V2 Hybrid Foreign OS Driver Hosting Architecture">
+          <defs>
+            <marker id="ar-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+            </marker>
+            <marker id="ar-rv2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--v2-fg)" />
+            </marker>
+          </defs>
+
+          <!-- Native Services Top -->
+          <rect x="20" y="14" width="840" height="54" rx="8" class="svg-box-built" />
+          <text x="440" y="36" text-anchor="middle" class="svg-built-txt">NATIVE g-0s SERVICES &amp; COMPOSITOR (EL0 / Ring-3)</text>
+          <text x="440" y="54" text-anchor="middle" class="svg-sub">ui-sbm / GPU Compositor · Net Router · Audio Mixer · Storage CoW · Typed SPSC Rings + GpuBufDesc</text>
+
+          <!-- Three Driver Hosting Pillars -->
+          <rect x="20" y="96" width="268" height="132" rx="8" class="svg-box-built" />
+          <text x="154" y="118" text-anchor="middle" class="svg-built-txt">A. Native Boot Core (~5)</text>
+          <text x="154" y="135" text-anchor="middle" class="svg-mono">[BUILT (V1)]</text>
+          <text x="34" y="156" class="svg-sub">&#x2022; drv-serial, drv-gop, drv-nvme</text>
+          <text x="34" y="173" class="svg-sub">&#x2022; drv-virtio-blk, boot USB-HID</text>
+          <text x="34" y="190" class="svg-sub">&#x2022; Zero VM latency (&lt;40 ms boot)</text>
+          <text x="34" y="207" class="svg-sub">&#x2022; 0 unsafe drivers, 398 &#x03BC;s respawn</text>
+
+          <rect x="306" y="96" width="268" height="132" rx="8" class="svg-box-v2" />
+          <text x="440" y="118" text-anchor="middle" class="svg-v2-txt">B. VmCap Micro-Compartments</text>
+          <text x="440" y="135" text-anchor="middle" class="svg-mono">[IN PROGRESS &#x2192; V2]</text>
+          <text x="320" y="156" class="svg-sub">&#x2022; Unmodified Linux/GKI drivers</text>
+          <text x="320" y="173" class="svg-sub">&#x2022; GPUs (amdgpu/xe), Wi-Fi 7, BT</text>
+          <text x="320" y="190" class="svg-sub">&#x2022; 1 device / atomic ACS group</text>
+          <text x="320" y="207" class="svg-sub">&#x2022; EPT/Stage-2 + PCIe FLR restart</text>
+
+          <rect x="592" y="96" width="268" height="132" rx="8" class="svg-box-v2" />
+          <text x="726" y="118" text-anchor="middle" class="svg-v2-txt">C. Userspace Driver Shims</text>
+          <text x="726" y="135" text-anchor="middle" class="svg-mono">[IN PROGRESS &#x2192; V2]</text>
+          <text x="606" y="156" class="svg-sub">&#x2022; drv-host-win10 (UMDF/KMDF/NDIS)</text>
+          <text x="606" y="173" class="svg-sub">&#x2022; Android Treble AIDL/HIDL HALs</text>
+          <text x="606" y="190" class="svg-sub">&#x2022; drv-host-driverkit (.dext model)</text>
+          <text x="606" y="207" class="svg-sub">&#x2022; Zero hypervisor · 0 unsafe policy</text>
+
+          <!-- Arrows to Top -->
+          <line x1="154" y1="96" x2="154" y2="70" class="svg-line-built" marker-end="url(#ar-r)" />
+          <line x1="440" y1="96" x2="440" y2="70" class="svg-line-v2" marker-end="url(#ar-rv2)" />
+          <line x1="726" y1="96" x2="726" y2="70" class="svg-line-v2" marker-end="url(#ar-rv2)" />
+
+          <!-- Mandatory IOMMU Gate -->
+          <rect x="20" y="254" width="840" height="72" rx="8" class="svg-box-accent" />
+          <text x="440" y="276" text-anchor="middle" class="svg-accent-txt">MANDATORY HARDWARE IOMMU &amp; KERNEL PRIMITIVE FLOOR [V2 MILESTONE #1]</text>
+          <text x="440" y="295" text-anchor="middle" class="svg-mono">svc-iommu (DMAR / IVRS / IORT + fail-closed PCIe ACS) &#x2192; IommuCap + VmCap + MemoryCap + IrqCap</text>
+          <text x="440" y="313" text-anchor="middle" class="svg-sub">Hardware Leaves: Intel VT-d · AMD-Vi · ARM SMMUv3 · Rogue DMA faults kill/quarantine offending domain</text>
+
+          <line x1="154" y1="228" x2="154" y2="252" class="svg-line-accent" marker-end="url(#ar-r)" />
+          <line x1="440" y1="228" x2="440" y2="252" class="svg-line-accent" marker-end="url(#ar-r)" />
+          <line x1="726" y1="228" x2="726" y2="252" class="svg-line-accent" marker-end="url(#ar-r)" />
+        </svg>
+        <figcaption>Figure 1: Hybrid foreign driver architecture combining native V1 bootstrap drivers, per-device VmCap Linux/GKI micro-compartments, and zero-hypervisor userspace ABI shims behind mandatory hardware IOMMU.</figcaption>
+      </figure>
+
+      <h3 id="iommu">2.1 Non-Negotiable V2 Milestone #1: Mandatory Hardware IOMMU</h3>
+      <p>
+        Without hardware DMA remapping, any bus-mastering PCIe GPU or Wi-Fi card can overwrite kernel memory and bypass
+        CPU MMU isolation. Therefore <code>svc-iommu</code> (1,081 LOC, <code>#![forbid(unsafe_code)]</code>) parses firmware
+        tables in userspace and enforces a <strong>fail-closed PCIe ACS IOMMU-group policy</strong> before minting any
+        <code>IommuCap</code>:
+      </p>
+      <ul>
+        <li><strong>Intel <code>VT-d</code> (<code>DMAR</code>), AMD <code>AMD-Vi</code> (<code>IVRS</code>), ARM <code>SMMUv3</code> (<code>IORT</code>):</strong> ACPI discovery and minimal kernel hardware leaves already live in <code>kernel/src/arch/{aarch64,x86_64}/iommu.rs</code> and <code>base/crates/svc-iommu</code> (<span class="badge progress">IN PROGRESS</span>).</li>
+        <li><strong>Upgraded <code>sys_mem_dma_addr</code> + <code>sys_iommu_ctrl</code>:</strong> Foreign drivers only receive IOVAs mapped to explicit <code>MemoryCap</code>s carrying <code>CapRights::DMA</code>; never raw physical RAM.</li>
+        <li><strong>No Silent Bypass:</strong> If ACS isolation is missing between two functions, they form one atomic group and are never split across untrusted compartments.</li>
+      </ul>
+
+      <h3 id="driver-models">2.2 Side-by-Side Comparison of V2 Foreign Driver Models</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>Target Hardware / Ecosystem</th>
+              <th>Isolation &amp; Restart</th>
+              <th>Current Codebase Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. <code>VmCap</code> Micro-Compartments</strong><br>(VT-x / AMD-V / ARM64 EL2 + IOMMU Passthrough)</td>
+              <td>Unmodified upstream Linux / Android GKI drivers: AMD/Intel/NVIDIA GPUs, Wi-Fi 7, Bluetooth, SOF audio DSPs, camera ISPs, USB4/Thunderbolt</td>
+              <td>EPT/NPT/Stage-2 + dedicated <code>IommuCap</code> domain; PCIe FLR + cold compartment restart (&le;50 ms target) on driver panic</td>
+              <td><span class="badge progress">IN PROGRESS</span> <code>VmCap</code> / <code>sys_vm_enter</code> in ABI v0.2 &amp; kernel; <code>MockVmCompartment</code> 10k-seed DST landed; EL2/VT-x live Linux guest VMM is <span class="badge v2">PLANNED (V2)</span></td>
+            </tr>
+            <tr>
+              <td><strong>2. <code>drv-host-win10</code></strong><br>(Zero-Hypervisor PE32+ Shim)</td>
+              <td>Windows-only laptop peripherals via stable <strong>UMDF 2.0</strong> first, then selective <strong>NDIS</strong> / <strong>KMDF</strong> (explicitly skips WDDM)</td>
+              <td>Isolated EL0/Ring-3 <code>Space</code> + mandatory <code>IommuCap</code>; strict UMDF/WDF/NDIS import allowlist</td>
+              <td><span class="badge progress">IN PROGRESS</span> Zero-<code>unsafe</code> PE32+ W^X loader, allowlist &amp; WDF/IRP DMA queue landed (1,039 LOC) + 10k-seed fault DST; real binary driver bring-up <span class="badge v2">PLANNED (V2)</span></td>
+            </tr>
+            <tr>
+              <td><strong>3. Android Treble HALs</strong><br>(Userspace AIDL/HIDL)</td>
+              <td>Audio, sensors, GNSS, camera metadata, power HAL binaries</td>
+              <td>Isolated EL0 <code>Space</code> + capability-backed SPSC Binder transport</td>
+              <td><span class="badge progress">IN PROGRESS</span> SPSC Binder codec + Gralloc <code>GpuBufDesc</code> adapter landed in <code>compat-android</code> (1,065 LOC, 0 <code>unsafe</code>)</td>
+            </tr>
+            <tr>
+              <td><strong>4. <code>drv-host-driverkit</code> &amp; LTS DDE</strong></td>
+              <td>Apple DriverKit (<code>.dext</code>) message-passing model + optional Genode-style LTS Linux DDE for simple devices</td>
+              <td>Capability-scoped <code>IOUserClient</code> / <code>IOBufferMemoryDescriptor</code> &rarr; <code>IommuMapReq</code>; no proprietary <code>.kext</code></td>
+              <td><span class="badge progress">IN PROGRESS</span> Zero-<code>unsafe</code> Mach-O 64 W^X loader &amp; entitlement allowlist landed (1,028 LOC) + <code>MockDriverKitHost</code> DST</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="v2-apps">
+      <h2>
+        <span>3. V2 Priority #2: Optional Full-Speed, HW-Accelerated App Compatibility</span>
+        <span class="badges">
+          <span class="badge progress">IN PROGRESS (RFC-0003)</span>
+          <span class="badge v2">PLANNED (V2)</span>
+        </span>
+      </h2>
+      <p>
+        Every compatibility layer obeys three absolute rules: <strong>zero foreign syscalls in <code>g-0s-kernel</code></strong>,
+        <strong>0 bytes installed when unused</strong> (minimal recovery/server images stay &lt;1 MiB), and
+        <strong>zero ambient authority</strong> (even guest <code>uid=0</code> or Windows <code>Administrator</code> sees
+        only explicitly delegated capabilities).
+      </p>
+
+      <h3 id="spine">3.1 Four Surgical <code>g-0s-abi v0.2</code> Primitives &amp; Unified Acceleration Spine</h3>
+      <figure class="diagram">
+        <svg viewBox="0 0 880 310" role="img" aria-label="V2 Layered Application Compatibility and Unified Acceleration Spine">
+          <defs>
+            <marker id="ar-app" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--v2-fg)" />
+            </marker>
+          </defs>
+
+          <!-- Top App Personalities -->
+          <rect x="20" y="14" width="152" height="72" rx="7" class="svg-box-v2" />
+          <text x="96" y="36" text-anchor="middle" class="svg-mono">compat-isa</text>
+          <text x="96" y="53" text-anchor="middle" class="svg-sub">FEX-Emu / Box64</text>
+          <text x="96" y="69" text-anchor="middle" class="svg-sub">Native GPU Thunks</text>
+
+          <rect x="188" y="14" width="210" height="72" rx="7" class="svg-box-v2" />
+          <text x="293" y="36" text-anchor="middle" class="svg-mono">compat-win10</text>
+          <text x="293" y="53" text-anchor="middle" class="svg-sub">Wine/Proton + DXVK/VKD3D</text>
+          <text x="293" y="69" text-anchor="middle" class="svg-sub">+ ntsync (No Ring-0 Anti-Cheat)</text>
+
+          <rect x="414" y="14" width="214" height="72" rx="7" class="svg-box-v2" />
+          <text x="521" y="36" text-anchor="middle" class="svg-mono">compat-android</text>
+          <text x="521" y="53" text-anchor="middle" class="svg-sub">ART + SPSC Binder</text>
+          <text x="521" y="69" text-anchor="middle" class="svg-sub">Gralloc + ANGLE-on-Vulkan</text>
+
+          <rect x="644" y="14" width="216" height="72" rx="7" class="svg-box-alt" />
+          <text x="752" y="36" text-anchor="middle" class="svg-mono">compat-macos (Ph.3)</text>
+          <text x="752" y="53" text-anchor="middle" class="svg-sub">Darling Mach-O / Ports</text>
+          <text x="752" y="69" text-anchor="middle" class="svg-warn-txt">CLI &amp; Swift Only (No AppKit)</text>
+
+          <!-- Keystone compat-linux -->
+          <rect x="76" y="114" width="322" height="54" rx="7" class="svg-box-built" />
+          <text x="237" y="136" text-anchor="middle" class="svg-built-txt">KEYSTONE: compat-linux [HVF EL0 GUEST VERIFIED]</text>
+          <text x="237" y="154" text-anchor="middle" class="svg-sub">Starnix-model ELF64 loader · Capability VFS · Wayland &#x2192; GpuBufDesc</text>
+
+          <!-- Arrows into compat-linux & Spine -->
+          <path d="M 96 86 L 96 102 L 180 102 L 180 112" class="svg-line-v2" marker-end="url(#ar-app)" />
+          <line x1="293" y1="86" x2="293" y2="112" class="svg-line-v2" marker-end="url(#ar-app)" />
+          <line x1="237" y1="168" x2="237" y2="190" class="svg-line-v2" marker-end="url(#ar-app)" />
+          <line x1="521" y1="86" x2="521" y2="190" class="svg-line-v2" marker-end="url(#ar-app)" />
+          <line x1="752" y1="86" x2="752" y2="190" class="svg-line-v2" marker-end="url(#ar-app)" />
+
+          <!-- Unified Acceleration Spine -->
+          <rect x="20" y="192" width="840" height="54" rx="8" class="svg-box-accent" />
+          <text x="440" y="213" text-anchor="middle" class="svg-accent-txt">UNIFIED ACCELERATION SPINE (SHARED BY NATIVE &amp; ALL COMPAT LAYERS)</text>
+          <text x="440" y="232" text-anchor="middle" class="svg-sub">DRM Native Context (Mesa RADV/ANV) + Zero-Copy GpuBufDesc Compositor · SPSC Audio/Net · CoW Storage · QoS SMP · WASI 0.3 · 0SFS/rc</text>
+
+          <!-- ABI v0.2 Floor -->
+          <rect x="20" y="260" width="840" height="38" rx="7" class="svg-box-alt" />
+          <text x="440" y="283" text-anchor="middle" class="svg-mono">g-0s-abi v0.2: IommuCtrl (#14) · VmEnter (#15) · RestrictedEnter (#16) · WaitMany (#17)</text>
+        </svg>
+        <figcaption>Figure 2: All native and foreign graphical workloads converge onto one zero-copy Vulkan + DMA-BUF (GpuBufDesc) acceleration spine over four surgical ABI v0.2 primitives.</figcaption>
+      </figure>
+
+      <p>
+        Beyond GPU and syscall acceleration, the Unified V2 Spine shares core platform services across native apps and
+        compatibility compartments alike: <strong>DRM Native Context + <code>GpuBufDesc</code></strong> direct-scanout
+        compositor, lock-free SPSC audio/network rings, transactional CoW storage, HarmonyOS-inspired SMP QoS scheduling,
+        host-AOT <strong>WASI 0.3</strong> sandboxes, and <code>0SFS/rc</code>-style multi-device capability forwarding.
+      </p>
+
+      <h3 id="compat-layers">3.2 Honest Breakdown of All 5 Optional Compatibility Layers</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Layer</th>
+              <th>Architecture &amp; Graphics Path</th>
+              <th>Honest Engineering &amp; Legal Walls</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. <code>compat-linux</code></strong><br>(Keystone)</td>
+              <td>Starnix-model pure-Rust userspace kernel over <code>sys_restricted_enter</code> + <code>sys_wait_many</code>. Mesa RADV/ANV via DRM Native Context &rarr; <code>GpuBufDesc</code>.</td>
+              <td>No arbitrary Linux <code>.ko</code> kernel modules inside app compartments (hardware drivers live in <code>RFC-0002</code>).</td>
+              <td><span class="badge progress">HVF EL0 VERIFIED</span><br><small>1,357 LOC, 0 <code>unsafe</code>; live EL0 <code>SYS_write</code> + <code>SYS_exit_group</code> verified; full glibc/Wayland <span class="badge v2">V2</span></small></td>
+            </tr>
+            <tr>
+              <td><strong>2. <code>compat-win10</code></strong><br>(Desktop / Gaming)</td>
+              <td><strong>Phase 1:</strong> Upstream Wine/Proton + DXVK/VKD3D-Proton + <code>ntsync</code> (backed by <code>sys_wait_many</code>) on <code>compat-linux</code>. <strong>Phase 2:</strong> Selective direct NT traps via <code>sys_restricted_enter</code>.</td>
+              <td><strong>Ring-0 anti-cheat wall:</strong> Kernel anti-cheat (Vanguard, kernel EAC/BattlEye requiring KPP/HVCI) is permanently out of scope.</td>
+              <td><span class="badge v2">PLANNED (V2)</span></td>
+            </tr>
+            <tr>
+              <td><strong>3. <code>compat-android</code></strong><br>(Mobile / Apps)</td>
+              <td>ART userspace runtime + zero-copy SPSC Binder (no kernel <code>/dev/binder</code>) + Gralloc <code>GpuBufDesc</code> + ANGLE-on-Vulkan.</td>
+              <td>No Play Integrity / hardware SafetyNet spoofing; open AOSP/microG-compatible runtime only.</td>
+              <td><span class="badge progress">IN PROGRESS</span><br><small>1,065 LOC SPSC Binder &amp; Gralloc landed; ART runtime <span class="badge v2">V2</span></small></td>
+            </tr>
+            <tr>
+              <td><strong>4. <code>compat-macos</code></strong><br>(Phase-3 Scoped)</td>
+              <td>Darling-inspired Mach-O loader + Mach ports mapped onto g-0s <code>EndpointCap</code>/<code>NotifyCap</code>; targets CLI tools &amp; Swift/Foundation first.</td>
+              <td><strong>AppKit, Metal &amp; EULA wall:</strong> No proprietary Apple GUI frameworks, WindowServer, or macOS binary redistribution. Clean-room open libraries only; Metal-over-Vulkan is deferred.</td>
+              <td><span class="badge v2">PLANNED (V2 Ph.3)</span></td>
+            </tr>
+            <tr>
+              <td><strong>5. <code>compat-isa</code></strong><br>(Cross-ISA Add-On)</td>
+              <td>Optional FEX-Emu / Box64 userspace JIT inside <code>compat-linux</code> (strict W^X dual-map/toggle) with host-native Vulkan &amp; audio thunking.</td>
+              <td>Userspace binaries only; never translates kernel drivers. 0 bytes installed on native-arch profiles.</td>
+              <td><span class="badge v2">PLANNED (V2)</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="milestones">
+      <h2><span>4. Honest V1 &rarr; V2 Milestone Status Tracker</span></h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Milestone</th>
+              <th>Deliverable &amp; Verification Gate</th>
+              <th>Badge</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>V1-M0..M3 (ARM64)</strong></td>
+              <td>Real EL0 MMU isolation, ELF64 loader, 14 frozen syscalls, PCIe ECAM NVMe DMA (<code>0xaaa6ee23</code>), 398 &mu;s crash respawn, real <code>sbm-gfx</code> UI, 6/6 locked oracles, <code>sbm-uefi</code> HVF E2E.</td>
+              <td><span class="badge built">BUILT (V1)</span></td>
+            </tr>
+            <tr>
+              <td><strong>V1-M4 (x86_64 HIL)</strong></td>
+              <td>Tier 3b remote LAN KVM parity run (<code>g-0s-forge test --tier 3b</code>) followed by Tier 4 one-shot bare-metal USB/ESP trial with 15 s hardware WDT rollback.</td>
+              <td><span class="badge warn">PENDING T3b KVM</span></td>
+            </tr>
+            <tr>
+              <td><strong>V2-M1 (IOMMU)</strong></td>
+              <td><code>g-0s-abi v0.2</code>, <code>svc-iommu</code> ACPI <code>DMAR</code>/<code>IVRS</code>/<code>IORT</code> + fail-closed ACS policy, kernel SMMUv3/VT-d/AMD-Vi leaves, 10k-seed DMA fault DST. Hardware fault injection on T3b/T4 pending.</td>
+              <td><span class="badge progress">IN PROGRESS</span></td>
+            </tr>
+            <tr>
+              <td><strong>V2-M2 (<code>VmCap</code>)</strong></td>
+              <td><code>VmCap</code> / <code>sys_vm_enter</code> ABI &amp; kernel slot + <code>MockVmCompartment</code> DST landed; EL2/VT-x live Linux driver micro-compartment &amp; PCIe FLR respawn next.</td>
+              <td><span class="badge progress">IN PROGRESS</span></td>
+            </tr>
+            <tr>
+              <td><strong>V2-M3 (GPU Spine)</strong></td>
+              <td><code>drv-host-gpu</code> zero-<code>unsafe</code> <code>GpuBufDesc</code> registry &amp; fence timeline landed; upstream Mesa RADV/ANV DRM Native Context live scanout ahead.</td>
+              <td><span class="badge progress">IN PROGRESS</span></td>
+            </tr>
+            <tr>
+              <td><strong>V2-M4 (Shims)</strong></td>
+              <td><code>drv-host-win10</code> (PE32+ UMDF/NDIS) and <code>drv-host-driverkit</code> (Mach-O 64 <code>.dext</code>) zero-<code>unsafe</code> policy crates &amp; DST landed; real binary drivers ahead.</td>
+              <td><span class="badge progress">IN PROGRESS</span></td>
+            </tr>
+            <tr>
+              <td><strong>V2-C1..C5 (Apps)</strong></td>
+              <td><code>sys_restricted_enter</code> + <code>compat-linux</code> live EL0 guest HVF-verified (<code>SYS_write</code>/<code>SYS_exit_group</code>); full glibc/Wayland, Wine/DXVK, ART, Darling CLI, and FEX/Box64 ahead.</td>
+              <td><span class="badge progress">C1 VERIFIED</span> <span class="badge v2">C2–C5 V2</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <span><strong>g-0s (Good-OS)</strong> · V1 &rarr; V2 Roadmap · Licensed under <code>AGPL-3.0</code></span>
+  <span>Next: <a href="status.html">Live Telemetry &amp; Audit Dashboard &rarr;</a></span>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>g-0s — Canonical Technical Architecture Guide</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/site.js" defer></script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">g-0s</span>
+      <span>Good-OS Docs</span>
+    </a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="index.html">Overview</a>
+      <a href="comparison.html">Comparison</a>
+      <a class="active" href="architecture.html">Architecture</a>
+      <a href="roadmap.html">Roadmap</a>
+      <a href="status.html">Status</a>
+      <a href="rfcs/RFC-0001-v1-mvp.html">RFCs</a>
+      <a href="https://github.com/g-0s">GitHub</a>
+    </nav>
+    <div class="nav-actions">
+      <button id="theme-toggle" class="theme-btn" type="button">Dark</button>
+    </div>
+  </div>
+</header>
+
+<div class="shell">
+  <aside class="sidebar" aria-label="On this page">
+    <p class="sidebar-title">On This Page</p>
+    <ul class="toc-list">
+      <li><a href="#laws">5 Engineering Laws</a></li>
+      <li><a href="#stack">4-Layer Stack</a></li>
+      <li><a href="#ipc">Dual-Path IPC Flow</a></li>
+      <li><a href="#cdt">Inline CDT &amp; CapTable</a></li>
+      <li><a href="#abi">Exact g-0s-abi Contracts</a></li>
+      <li><a href="#syscalls">Full Syscall Table</a></li>
+      <li><a href="#composition">0SFS Composition</a></li>
+      <li><a href="#pyramid">6-Tier Test Pyramid</a></li>
+      <li><a href="#hil-ota">Bare-Metal HIL &amp; OTA</a></li>
+      <li><a href="#oracles">Anti-Hack Oracles</a></li>
+    </ul>
+    <div class="sidebar-meta">
+      <div><strong>Source Sync:</strong> <code>abi/src/</code></div>
+      <div><strong>ABI Version:</strong> <code>0.2</code> (18 syscalls)</div>
+      <div><strong>Core Kernel:</strong> <code>2,782 LOC</code></div>
+    </div>
+  </aside>
+
+  <main class="content">
+    <header class="hero">
+      <p class="overline">Canonical Reference · Synced Directly to ~/gh/g-0s/abi/src &amp; kernel/src</p>
+      <h1><code>g-0s</code> Technical Architecture Guide</h1>
+      <p class="lead">
+        Exact wire structures, syscall table, zero-heap capability derivation tree, dual-path IPC,
+        0SFS cryptographic binary composition, 6-tier minimum-joules verification pyramid, and bare-metal
+        one-shot OTA watchdog architecture—with zero doc/code drift.
+      </p>
+      <div class="badges">
+        <span class="badge built">BUILT (V1): 14 Frozen Syscalls + Real EL0/Ring-3</span>
+        <span class="badge progress">IN PROGRESS: ABI v0.2 (4 V2 Syscalls)</span>
+        <span class="badge built">Zero Kernel Heap</span>
+        <span class="badge built">AGPL-3.0</span>
+      </div>
+    </header>
+
+    <section class="card" id="laws">
+      <h2>
+        <span>1. The 5 Non-Negotiable Engineering Laws</span>
+        <span class="badge built">ENFORCED BY g-0s-oracles</span>
+      </h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Engineering Law</th>
+              <th>Concrete Rule</th>
+              <th>Automated Gate</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="num">1</td>
+              <td><strong>NASA Power-of-10 (Rust)</strong></td>
+              <td><code>#![no_std]</code> core; <strong>zero dynamic kernel heap</strong> after boot; all loops statically bounded; zero unbounded recursion; zero <code>unwrap()</code>/<code>expect()</code>/<code>panic!()</code> reachable from IPC or hardware; every <code>unsafe</code> carries a <code>// SAFETY:</code> invariant proof.</td>
+              <td><code>oracles/src/lint.rs</code></td>
+            </tr>
+            <tr>
+              <td class="num">2</td>
+              <td><strong>Strict LOC &amp; <code>unsafe</code> Ceilings</strong></td>
+              <td><code>&le;3,000</code> LOC kernel core (25 <code>unsafe</code> max), <code>&le;600</code> LOC/arch HAL (20 arm64 / 28 x86_64 <code>unsafe</code>), <code>&le;600</code> LOC arch IOMMU leaf, <code>&le;1,000</code> LOC V1 userspace component, <code>&le;2,000</code> LOC V2 zero-<code>unsafe</code> policy crate, <code>&lt;1,000</code> LOC per <code>.rs</code> file.</td>
+              <td><code>oracles/budgets.toml</code></td>
+            </tr>
+            <tr>
+              <td class="num">3</td>
+              <td><strong>Zero POSIX / Foreign OS in Core</strong></td>
+              <td><code>g-0s-kernel</code> contains zero POSIX file descriptors, zero Linux ioctls, zero Windows IRPs, and zero ACPI AML interpreters. All foreign semantics live in optional unprivileged userspace <code>Space</code>s.</td>
+              <td><code>g-0s-abi</code> contract</td>
+            </tr>
+            <tr>
+              <td class="num">4</td>
+              <td><strong>Zero <code>core::fmt</code> in Release Core</strong></td>
+              <td>No <code>core::fmt</code>, <code>format_args!</code>, or <code>write!</code> in release kernel, init, or drivers; all boot telemetry uses compact binary records / direct hex/decimal formatters to keep ELFs tiny (<code>69 KiB</code> kernel).</td>
+              <td>ELF symbol check + linter</td>
+            </tr>
+            <tr>
+              <td class="num">5</td>
+              <td><strong>Trait-First Hardware Testability</strong></td>
+              <td>Every hardware seam sits behind a clean trait (<code>Hal</code>, <code>MmioBus</code>, <code>DmaPool</code>, <code>SyscallBackend</code>, <code>FramebufferTarget</code>), allowing identical production code to run 10,000 DST seeds on host macOS/Linux in 42 ms.</td>
+              <td><code>g-0s-sim</code> (T1 + T2)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="stack">
+      <h2>
+        <span>2. 4-Layer System Stack &amp; Hardware Isolation Boundaries</span>
+        <span class="badge built">BUILT (V1)</span>
+      </h2>
+      <p>
+        Every driver, service, UI, and compatibility personality runs in its own hardware page-table <code>Space</code>
+        (<code>TTBR0_EL1</code> on <code>aarch64</code>, <code>CR3</code> on <code>x86_64</code>) with strict hardware
+        W^X (<code>UXN</code>/<code>PXN</code>, <code>EFER.NXE</code>). Kernel memory lives exclusively in the higher-half
+        direct map (<code>TTBR1_EL1</code> / upper PML4 entries) unreachable from EL0/Ring-3.
+      </p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 880 330" role="img" aria-label="4-Layer Hardware Isolation Stack">
+          <defs>
+            <marker id="ar1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+            </marker>
+          </defs>
+          <!-- Layer 4 -->
+          <rect x="20" y="14" width="840" height="62" rx="8" class="svg-box-v2" />
+          <text x="36" y="36" class="svg-v2-txt">4. OPTIONAL V2 PERSONALITIES (EL0/Ring-3 Restricted Spaces · 0 B Uninstalled)</text>
+          <text x="36" y="57" class="svg-sub">compat-linux (Starnix) · compat-win10 (Wine/DXVK/ntsync) · compat-android (ART/Binder/ANGLE) · compat-macos (Phase 3) · compat-isa</text>
+
+          <!-- Layer 3 -->
+          <rect x="20" y="96" width="840" height="72" rx="8" class="svg-box-built" />
+          <text x="36" y="118" class="svg-built-txt">3. ISOLATED NATIVE ELFs (Per-Space TTBR0_EL1 / CR3 · Strict Hardware W^X · 0 unsafe Drivers)</text>
+          <text x="36" y="139" class="svg-mono">Space 1: g-0s-init  |  Space 2/5: drv-nvme  |  Space 3: drv-gop  |  Space 4: ui-sbm (sbm-gfx)</text>
+          <text x="36" y="156" class="svg-sub">V2 Zero-Unsafe Policy Services: svc-iommu (DMAR/IVRS/IORT) · drv-host-gpu · drv-host-win10 · drv-host-driverkit</text>
+
+          <!-- Boundary -->
+          <line x1="20" y1="183" x2="860" y2="183" class="svg-line-dash" />
+          <text x="440" y="179" text-anchor="middle" class="svg-accent-txt">EL0 / Ring-3  &#x2195;  EL1 / Ring-0  Hardware Exception Boundary (SVC #0 / SYSCALL · 288-byte TrapFrame)</text>
+
+          <!-- Layer 2 -->
+          <rect x="20" y="194" width="840" height="62" rx="8" class="svg-box-accent" />
+          <text x="36" y="216" class="svg-accent-txt">2. g-0s-kernel (TTBR1_EL1 / Upper PML4 · 2,782 LOC Core · Zero Dynamic Heap)</text>
+          <text x="36" y="237" class="svg-sub">FramePool · Inline CDT CapTable · 6-Reg Sync IPC · Notify/WaitMany · ELF64 Loader · Arch HALs + IOMMU/VmCap Leaves</text>
+
+          <!-- Layer 1 -->
+          <rect x="20" y="272" width="840" height="46" rx="8" class="svg-box-alt" />
+          <text x="36" y="293" class="svg-title">1. BOOT HANDOFF &amp; SILICON</text>
+          <text x="240" y="293" class="svg-sub">UEFI (sbm.efi &#x2192; g-0s-uefi-stub.efi) &#x2192; Signed g-0s.img + BootInfo + CrashLogHeader Ring + ACPI/DTB</text>
+          <text x="36" y="309" class="svg-sub">Real hardware targets: ARM64 (HVF/SMMUv3/GIC) · x86_64 (KVM/Bare-Metal/VT-d/AMD-Vi/WDAT) · riscv64 (Sv48 scaffold)</text>
+        </svg>
+        <figcaption>Figure 1: Hardware privilege and address-space isolation boundaries enforced by g-0s-kernel.</figcaption>
+      </figure>
+    </section>
+
+    <section class="card" id="ipc">
+      <h2>
+        <span>3. Dual-Path IPC: 6-Register Sync RPC &amp; Lock-Free SPSC Rings</span>
+        <span class="badge built">BUILT (V1)</span>
+      </h2>
+      <p>
+        Inspired by <strong>Oxide Hubris</strong> (control plane) and <strong>seL4 LionsOS</strong> (data plane),
+        <code>g-0s</code> splits inter-process communication into two zero-allocation paths:
+      </p>
+      <ul>
+        <li><strong>Control Plane (<code>IpcCall</code> / <code>IpcReplyRecv</code>):</strong> Transfers 6 registers (<code>[u64; 6]</code>) + up to 2 delegated capabilities (<code>[CapId; 2]</code>) directly via CPU registers—zero kernel message buffers. Server replies in <code>IpcReplyRecv</code> are <strong>strictly non-blocking</strong>: if a client crashes or times out, the reply is dropped silently and the server immediately blocks for the next request, guaranteeing server DoS immunity (<code>oracle_ipc_dos_immunity</code>). Measured real ARM64 HVF cross-Space round-trip: <strong>40 timer ticks / 1,669 ns</strong>.</li>
+        <li><strong>Data Plane (<code>RingHeader</code> + <code>Notify</code>/<code>Wait</code>):</strong> Bulk payloads (NVMe sectors, <code>640&times;480</code> RGBX framebuffers, Vulkan command streams, Binder parcels) live in shared <code>MemoryCap</code> pages governed by a 64-byte cache-line-aligned lock-free SPSC <code>RingHeader</code> with Acquire/Release atomics. The kernel is only entered via <code>sys_notify</code> when transitioning out of empty/full states.</li>
+      </ul>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 880 270" role="img" aria-label="Dual-Path IPC Flow Diagram">
+          <defs>
+            <marker id="ar-c" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+            </marker>
+            <marker id="ar-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--built-fg)" />
+            </marker>
+          </defs>
+
+          <!-- Client Space -->
+          <rect x="20" y="24" width="210" height="220" rx="8" class="svg-box-alt" />
+          <text x="125" y="48" text-anchor="middle" class="svg-title">Client Space (EL0/R3)</text>
+          <text x="125" y="64" text-anchor="middle" class="svg-sub">e.g. ui-sbm / g-0s-init</text>
+          <rect x="38" y="82" width="174" height="54" rx="6" class="svg-box-accent" />
+          <text x="125" y="102" text-anchor="middle" class="svg-mono">sys_ipc_call(ep, msg)</text>
+          <text x="125" y="120" text-anchor="middle" class="svg-sub">6 regs + 2 CapIds</text>
+          <rect x="38" y="162" width="174" height="62" rx="6" class="svg-box-built" />
+          <text x="125" y="183" text-anchor="middle" class="svg-mono">RingView::push()</text>
+          <text x="125" y="200" text-anchor="middle" class="svg-sub">Relaxed load, Release store</text>
+          <text x="125" y="214" text-anchor="middle" class="svg-sub">Notify only if empty-&gt;1</text>
+
+          <!-- Server Space -->
+          <rect x="650" y="24" width="210" height="220" rx="8" class="svg-box-alt" />
+          <text x="755" y="48" text-anchor="middle" class="svg-title">Server Space (EL0/R3)</text>
+          <text x="755" y="64" text-anchor="middle" class="svg-sub">e.g. drv-gop / drv-nvme</text>
+          <rect x="668" y="82" width="174" height="54" rx="6" class="svg-box-accent" />
+          <text x="755" y="102" text-anchor="middle" class="svg-mono">sys_ipc_reply_recv()</text>
+          <text x="755" y="120" text-anchor="middle" class="svg-sub">Non-blocking reply (DoS-safe)</text>
+          <rect x="668" y="162" width="174" height="62" rx="6" class="svg-box-built" />
+          <text x="755" y="183" text-anchor="middle" class="svg-mono">RingView::pop()</text>
+          <text x="755" y="200" text-anchor="middle" class="svg-sub">Acquire head, Release tail</text>
+          <text x="755" y="214" text-anchor="middle" class="svg-sub">Zero kernel copies</text>
+
+          <!-- Kernel Control Box -->
+          <rect x="295" y="24" width="290" height="106" rx="8" class="svg-box-accent" />
+          <text x="440" y="46" text-anchor="middle" class="svg-accent-txt">CONTROL PATH (g-0s-kernel)</text>
+          <text x="440" y="66" text-anchor="middle" class="svg-sub">Direct register transfer in TrapFrame</text>
+          <text x="440" y="83" text-anchor="middle" class="svg-sub">Switch TTBR0_EL1 / CR3 directly</text>
+          <text x="440" y="100" text-anchor="middle" class="svg-sub">Dead caller? Drop reply &amp; serve next</text>
+          <text x="440" y="117" text-anchor="middle" class="svg-mono">Measured: 1,669 ns RT (HVF)</text>
+
+          <!-- Shared Memory Ring Box -->
+          <rect x="295" y="152" width="290" height="92" rx="8" class="svg-box-built" />
+          <text x="440" y="174" text-anchor="middle" class="svg-built-txt">DATA PATH (Shared MemoryCap)</text>
+          <text x="440" y="194" text-anchor="middle" class="svg-mono">RingHeader (128 B, align 64)</text>
+          <text x="440" y="211" text-anchor="middle" class="svg-sub">CL0: magic, cap, slot_size, head (AtomicU32)</text>
+          <text x="440" y="227" text-anchor="middle" class="svg-sub">CL1: tail (AtomicU32) + zero false-sharing pad</text>
+
+          <!-- Arrows -->
+          <line x1="212" y1="100" x2="293" y2="85" class="svg-line-accent" marker-end="url(#ar-c)" />
+          <line x1="585" y1="85" x2="666" y2="100" class="svg-line-accent" marker-end="url(#ar-c)" />
+          <line x1="666" y1="118" x2="585" y2="112" class="svg-line-accent" marker-end="url(#ar-c)" />
+          <line x1="293" y1="112" x2="212" y2="118" class="svg-line-accent" marker-end="url(#ar-c)" />
+
+          <line x1="212" y1="194" x2="293" y2="194" class="svg-line-built" marker-end="url(#ar-g)" />
+          <line x1="585" y1="194" x2="666" y2="194" class="svg-line-built" marker-end="url(#ar-g)" />
+        </svg>
+        <figcaption>Figure 2: Dual-path IPC combining register-only DoS-immune synchronous RPC with cache-line-isolated SPSC rings.</figcaption>
+      </figure>
+    </section>
+
+    <section class="card" id="cdt">
+      <h2>
+        <span>4. Inline CDT <code>CapSlot</code> &amp; Fixed-Pool <code>CapTable</code> (Zero Heap)</span>
+        <span class="badge built">BUILT (V1)</span>
+      </h2>
+      <p>
+        Every <code>Space</code> owns a statically allocated <code>CapTable</code> containing exactly
+        <code>MAX_CAPS = 256</code> fixed <code>CapSlot</code> entries in <code>.bss</code> (<code>kernel/src/cap.rs</code>).
+        Capabilities are addressed via unforgeable generational handles:
+        <code>CapId = ((generation &amp; 0xFFFFF) &lt;&lt; 12) | (slot &amp; 0xFFF)</code>.
+        Revoking a root capability traverses its inline doubly-linked Capability Derivation Tree (CDT) iteratively
+        with a bounded <code>[u16; 256]</code> stack—clearing all descendants and advancing slot generations in
+        bounded time with <strong>zero dynamic heap allocation</strong> and <strong>zero recursion</strong>.
+      </p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 880 245" role="img" aria-label="Inline CDT CapSlot and CapTable Layout">
+          <defs>
+            <marker id="ar-cdt" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+            </marker>
+          </defs>
+
+          <!-- CapId Bit Layout -->
+          <rect x="20" y="16" width="840" height="52" rx="7" class="svg-box-alt" />
+          <text x="36" y="38" class="svg-title">CapId(u32) Bit Encoding</text>
+          <rect x="240" y="24" width="380" height="34" rx="5" class="svg-box-accent" />
+          <text x="430" y="45" text-anchor="middle" class="svg-mono">bits 31..12: 20-bit Generation Counter (never 0)</text>
+          <rect x="630" y="24" width="214" height="34" rx="5" class="svg-box-built" />
+          <text x="737" y="45" text-anchor="middle" class="svg-mono">bits 11..0: Slot Index (0..255)</text>
+
+          <!-- Fixed Array + Inline CDT -->
+          <rect x="20" y="88" width="252" height="140" rx="8" class="svg-box-built" />
+          <text x="146" y="110" text-anchor="middle" class="svg-built-txt">Slot 0 — Root MemoryCap</text>
+          <text x="34" y="130" class="svg-mono">rights: READ | WRITE | DMA</text>
+          <text x="34" y="148" class="svg-mono">gen: 1  object_id: 0x8000004000</text>
+          <text x="34" y="166" class="svg-sub">cdt_parent: 0 (NULL)</text>
+          <text x="34" y="182" class="svg-accent-txt">cdt_first_child: 2 (Slot 1)</text>
+          <text x="34" y="198" class="svg-sub">next_sib: 0 · prev_sib: 0</text>
+          <text x="34" y="216" class="svg-sub">W^X checked at insert &amp; derive</text>
+
+          <rect x="314" y="88" width="252" height="140" rx="8" class="svg-box-accent" />
+          <text x="440" y="110" text-anchor="middle" class="svg-accent-txt">Slot 1 — Derived Child Cap</text>
+          <text x="328" y="130" class="svg-mono">rights: READ | DMA (attenuated)</text>
+          <text x="328" y="148" class="svg-mono">gen: 1  object_id: 0x8000004000</text>
+          <text x="328" y="166" class="svg-sub">cdt_parent: 1 (Slot 0)</text>
+          <text x="328" y="182" class="svg-sub">cdt_first_child: 0</text>
+          <text x="328" y="198" class="svg-accent-txt">cdt_next_sibling: 3 (Slot 2)</text>
+          <text x="328" y="216" class="svg-sub">Revoked when Slot 0 revoked</text>
+
+          <rect x="608" y="88" width="252" height="140" rx="8" class="svg-box" />
+          <text x="734" y="110" text-anchor="middle" class="svg-title">Slot 2 — Derived Sibling</text>
+          <text x="622" y="130" class="svg-mono">rights: READ (attenuated)</text>
+          <text x="622" y="148" class="svg-mono">gen: 4  (survives slot reuse)</text>
+          <text x="622" y="166" class="svg-sub">cdt_parent: 1 (Slot 0)</text>
+          <text x="622" y="182" class="svg-sub">cdt_prev_sibling: 2 (Slot 1)</text>
+          <text x="622" y="198" class="svg-sub">cdt_next_sibling: 0</text>
+          <text x="622" y="216" class="svg-danger-txt">Stale gen &#x2192; InvalidCap (-2)</text>
+
+          <!-- CDT Links -->
+          <line x1="272" y1="158" x2="312" y2="158" class="svg-line-accent" marker-end="url(#ar-cdt)" />
+          <line x1="566" y1="158" x2="606" y2="158" class="svg-line-accent" marker-end="url(#ar-cdt)" />
+        </svg>
+        <figcaption>Figure 3: Fixed-pool CapTable (.bss, MAX_CAPS = 256) with 1-based inline CDT links and 20-bit generation counters preventing forged or use-after-revoke handles.</figcaption>
+      </figure>
+    </section>
+
+    <section class="card" id="abi">
+      <h2>
+        <span>5. Exact Wire Contracts (Synced Live from <code>~/gh/g-0s/abi/src/</code>)</span>
+        <span class="badge built">ABI v0.2 · 0 unsafe</span>
+      </h2>
+      <p>
+        Every structure below is pulled verbatim from <code>abi/src/boot.rs</code>, <code>abi/src/img.rs</code>,
+        <code>abi/src/ring.rs</code>, and <code>abi/src/v2.rs</code>. Any layout or field-size change automatically alters
+        the compile-time FNV-1a <code>ABI_SCHEMA_HASH</code> (<code>0xc947561703da694a</code> in published V1 <code>v0.1.0</code>
+        packages; <code>0x66d4c81b3eb1c557</code> in workspace <code>v0.2</code>), causing <code>g-0s-forge</code> and
+        <code>g-0s-kernel</code> to reject mismatched binaries at pack and boot time.
+      </p>
+
+      <h3>5.1 <code>BootInfo</code> (168 B) &amp; <code>CrashLogHeader</code> (32 B) — <code>abi/src/boot.rs</code></h3>
+      <pre><code>pub const BOOT_MAGIC: u64 = 0x472D_3053_424F_4F54; // ASCII "G-0SBOOT"
+pub const CRASH_LOG_MAGIC: [u8; 8] = *b"G-0SLOG1";
+
+#[repr(C)]
+pub struct FramebufferInfo {
+    pub phys_addr: u64,
+    pub width: u32,
+    pub height: u32,
+    pub stride: u32,
+    pub pixel_format: u32,  // 1 = Rgbx8, 2 = Bgrx8
+    pub _pad: u32,
+}
+
+#[repr(C)]
+pub struct BootInfo {
+    pub magic: u64,                 // BOOT_MAGIC
+    pub abi_major: u16,             // 0
+    pub abi_minor: u16,             // 2
+    pub arch: u32,                  // 1 = aarch64, 2 = x86_64, 3 = riscv64
+    pub boot_flags: u32,            // bit0=TRIAL_HIL, bit1=AUTOTEST_EXIT, bit2=WATCHDOG_REQ
+    pub watchdog_timeout_s: u16,
+    pub _reserved: u16,
+    pub hhdm_offset: u64,
+    pub mem_map_ptr: u64,
+    pub mem_map_len: u32,
+    pub hw_table_kind: u32,         // 1 = ACPI_RSDP, 2 = DTB
+    pub hw_table_phys: u64,
+    pub framebuffer: FramebufferInfo,
+    pub init_bundle_phys: u64,
+    pub init_bundle_len: u64,
+    pub crash_log_phys: u64,
+    pub crash_log_len: u32,
+    pub _pad: u32,
+    pub boot_id: u64,
+    pub tsc_or_cntfrq_hz: u64,
+    pub entropy_seed: [u8; 32],
+}
+
+#[repr(C)]
+pub struct CrashLogHeader {
+    pub magic: [u8; 8],             // *b"G-0SLOG1"
+    pub boot_id: u64,
+    pub write_offset: u32,
+    pub flags: u32,                 // bit0=CLEAN_EXIT, bit1=FAULT_CAPTURED, bit2=TRUNCATED
+    pub payload_crc32: u32,         // CRC32C over payload[..write_offset]
+    pub header_crc32: u32,          // CRC32C over first 28 header bytes
+}</code></pre>
+
+      <h3>5.2 <code>ComponentMeta</code> (<code>.g-0s.meta</code>, 32 B) &amp; <code>ImgHeader</code> (64 B) — <code>abi/src/img.rs</code></h3>
+      <pre><code>pub const META_MAGIC: [u8; 8] = *b"G-0SMETA";
+pub const IMG_MAGIC:  [u8; 8] = *b"G-0SIMG1";
+
+#[repr(C)]
+pub struct ComponentMeta {          // Embedded in ELF section ".g-0s.meta"
+    pub magic: [u8; 8],             // *b"G-0SMETA"
+    pub abi_major: u16,
+    pub abi_minor: u16,
+    pub arch: u32,
+    pub abi_schema_hash: u64,       // Compile-time FNV-1a ABI schema fingerprint
+    pub required_caps: u32,
+    pub max_ram_pages: u32,
+}
+
+#[repr(C)]
+pub struct ImgHeader {              // Byte 0 of 4 KiB-aligned flat g-0s.img
+    pub magic: [u8; 8],             // *b"G-0SIMG1"
+    pub version: u32,
+    pub arch: u32,
+    pub total_bytes: u64,
+    pub component_count: u32,
+    pub flags: u32,
+    pub abi_schema_hash: u64,
+    pub boot_id: u64,
+    pub entries_offset: u32,
+    pub sig_offset: u32,            // Offset 64 -> ImgSignatureBlock (Ed25519 + SHA-256)
+    pub _reserved: [u32; 2],
+}</code></pre>
+
+      <h3>5.3 V2 Wire Contracts &amp; Shared Ring — <code>abi/src/ring.rs</code> &amp; <code>abi/src/v2.rs</code></h3>
+      <pre><code>#[repr(C, align(64))]
+pub struct RingHeader {             // 128 B (two 64 B cache lines)
+    pub magic: u32,                 // 0x472D_524E ("G-RN")
+    pub capacity: u32,              // Power of two (&gt;= 2)
+    pub slot_size: u32,
+    pub flags: u32,
+    pub head: AtomicU32,            // Producer cache line
+    pub _pad0: [u32; 11],
+    pub tail: AtomicU32,            // Consumer cache line
+    pub _pad1: [u32; 15],
+}
+
+#[repr(C)] pub struct IommuMapReq { // 32 B
+    pub domain_cap: CapId, pub mem_cap: CapId, pub iova: u64, pub len: u64, pub rights: CapRights, pub _pad: u32,
+}
+#[repr(C)] pub struct VmExitInfo {  // 32 B
+    pub reason: u32, pub _pad: u32, pub gpa: u64, pub info0: u64, pub info1: u64,
+}
+#[repr(C)] pub struct RestrictedState { // 168 B
+    pub pc: u64, pub sp: u64, pub flags: u64, pub regs: [u64; 16], pub trap_code: u64, pub trap_addr: u64,
+}
+#[repr(C)] pub struct WaitItem {    // 16 B
+    pub cap: CapId, pub mask: u32, pub observed: u64,
+}
+#[repr(C)] pub struct GpuBufDesc {  // 32 B
+    pub mem_cap: CapId, pub width: u32, pub height: u32, pub stride: u32, pub format: u32, pub modifier: u64,
+}</code></pre>
+    </section>
+
+    <section class="card" id="syscalls">
+      <h2>
+        <span>6. Full Syscall Table (<code>abi/src/syscall.rs</code> · <code>SYSCALL_COUNT = 18</code>)</span>
+        <span class="badges">
+          <span class="badge built">0–13: V1 Frozen</span>
+          <span class="badge progress">14–17: V2 ABI v0.2</span>
+        </span>
+      </h2>
+      <p>
+        Capability types (<code>CapType</code>): <code>0=Empty</code>, <code>1=Memory</code>, <code>2=Space</code>,
+        <code>3=Thread</code>, <code>4=Endpoint</code>, <code>5=Notify</code>, <code>6=Irq</code>, <code>7=IoPort</code>,
+        <code>8=Iommu</code> (V2), <code>9=Vm</code> (V2). Error codes (<code>SysError</code>): <code>-1 InvalidSyscall</code>
+        through <code>-11 Fault</code>.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="num">#</th>
+              <th>Syscall</th>
+              <th>Signature / Responsibility</th>
+              <th>Phase</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="num">0</td><td><code>Yield</code></td><td>Voluntarily yield remaining timeslice to scheduler.</td><td><span class="badge built">BUILT (V1)</span></td></tr>
+            <tr><td class="num">1</td><td><code>ClockNow</code></td><td>Return monotonic nanosecond timestamp (<code>CNTPCT_EL0</code> / TSC).</td><td><span class="badge built">BUILT (V1)</span></td></tr>
+            <tr><td class="num">2</td><td><code>IpcCall</code></td><td><code>(ep, msg: IpcMsg, timeout_ns) -&gt; IpcMsg</code> — 6-reg + 2-cap sync RPC.</td><td><span class="badge built">BUILT (V1)</span></td></tr>
+            <tr><td class="num">3</td><td><code>IpcReplyRecv</code></td><td><code>(ep, Option&lt;IpcMsg&gt;) -&gt; IpcMsg</code> — non-blocking reply + receive next.</td><td><span class="badge built">BUILT (V1)</span></td></tr>
+            <tr><td class="num">4</td><td><code>Notify</code></td><td><code>(notify_cap, bits: u64)</code> — atomic OR wake bits onto <code>Notify</code> object.</td><td><span class="badge built">BUILT (V1)</span></td></tr>
+            <tr><td class="num">5</td><td><code>Wait</code></td><td><code>(notify_cap, timeout_ns) -&gt; u64</code> — consume &amp; return pending bits.</td><td><span class="badge built">BUILT (V1)</span></td></tr>
+            <tr><td class="num">6</td><td><code>CapDerive</code></td><td><code>(src, dst_slot, rights_mask) -&gt; CapId</code> — monotone attenuation + CDT link.</td><td><span class="badge built">BUILT (V1)</span></td></tr>
+            <tr><td class="num">7</td><td><code>CapRevoke</code></td><td><code>(cap)</code> — iterative bounded CDT subtree revocation + generation bump.</td><td><span class="badge built">BUILT (V1)</span></td></tr>
+            <tr><td class="num">8</td><td><code>MemMap</code></td><td><code>(space_cap, mem_cap, vaddr, flags)</code> — 4-level page map; rejects W+X.</td><td><span class="badge built">BUILT (V1)</span></td></tr>
+            <tr><td class="num">9</td><td><code>MemUnmap</code></td><td><code>(space_cap, vaddr, pages)</code> — unmap &amp; flush TLB entries.</td><td><span class="badge built">BUILT (V1)</span></td></tr>
+            <tr><td class="num">10</td><td><code>MemDmaAddr</code></td><td><code>(mem_cap) -&gt; u64</code> — return DMA address (requires <code>CapRights::DMA</code>).</td><td><span class="badge built">BUILT (V1)</span></td></tr>
+            <tr><td class="num">11</td><td><code>SpaceCreate</code></td><td><code>(budget_mem, fault_ep) -&gt; CapId</code> — create isolated MMU address space.</td><td><span class="badge built">BUILT (V1)</span></td></tr>
+            <tr><td class="num">12</td><td><code>ThreadCreate</code></td><td><code>(space_cap, budget_mem, entry, sp, arg, prio) -&gt; CapId</code>.</td><td><span class="badge built">BUILT (V1)</span></td></tr>
+            <tr><td class="num">13</td><td><code>ThreadCtrl</code></td><td><code>(thread_cap, op, arg)</code> — <code>Start</code>, <code>Suspend</code>, <code>SetPrio</code>, <code>Kill</code>, <code>ReadFaultRegs</code>, <code>SysReset</code>.</td><td><span class="badge built">BUILT (V1)</span></td></tr>
+            <tr><td class="num">14</td><td><code>IommuCtrl</code></td><td>Alloc domain, map/unmap <code>IommuMapReq</code>, read fault count, check DMA bounds.</td><td><span class="badge progress">IN PROGRESS (V2)</span></td></tr>
+            <tr><td class="num">15</td><td><code>VmEnter</code></td><td><code>(vm_cap, exit_info_ptr, kick_flags)</code> — enter EPT/Stage-2 micro-compartment.</td><td><span class="badge progress">IN PROGRESS (V2)</span></td></tr>
+            <tr><td class="num">16</td><td><code>RestrictedEnter</code></td><td><code>(space_cap, state_ptr)</code> — single-thread restricted-mode guest execution &amp; trap return.</td><td><span class="badge progress">HVF-VERIFIED (V2)</span></td></tr>
+            <tr><td class="num">17</td><td><code>WaitMany</code></td><td><code>(items_ptr, count &le; 32, timeout_ns)</code> — multi-object atomic bitmask wait.</td><td><span class="badge progress">IN PROGRESS (V2)</span></td></tr>
+            <tr><td class="num">0xFF</td><td><code>EarlySerial</code></td><td>Diagnostic early-boot serial output channel (JSONL telemetry / bring-up).</td><td><span class="badge built">BUILT (V1)</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="composition">
+      <h2>
+        <span>7. 0SFS Binary Composition &amp; Supply-Chain Security</span>
+        <span class="badge built">BUILT (V1)</span>
+      </h2>
+      <p>
+        Inspired by <code>0SFS</code> and Genode Goa, <code>g-0s-forge</code> composes a bootable OS image from
+        independently built, cryptographically signed ELF binaries—eliminating monorepo rebuilds while preventing
+        ABI skew or unsigned tampering:
+      </p>
+      <ul>
+        <li><strong>Declarative Profiles (<code>forge/profiles/*.toml</code>):</strong> Declare target architecture, registry URL (<code>https://g-0s.github.io/pkg</code> or local <code>http://127.0.0.1:8787/pkg</code>), and exact component versions (e.g., <code>sbm-recovery.toml</code> pins all 10 V1 ELFs).</li>
+        <li><strong>Pinned Ed25519 + SHA-256 Lockfile (<code>g-0s.lock</code>):</strong> Every fetched ELF is verified against its detached <code>.sig</code> (dev pubkey <code>ed25519:fdc8347f...a69173a</code>) and manifest SHA-256 digest before touching the pack buffer.</li>
+        <li><strong>Compile-Time <code>.g-0s.meta</code> ABI Rejection:</strong> Every ELF embeds <code>ComponentMeta</code> via <code>declare_component_meta!</code>. <code>g-0s-forge</code> and <code>g-0s-oracles</code> verify matching <code>arch</code> and <code>abi_schema_hash</code>, rejecting stale components before boot.</li>
+        <li><strong>Flat 4 KiB-Aligned <code>g-0s.img</code>:</strong> Page 0 holds <code>ImgHeader</code> (64 B) + <code>ImgSignatureBlock</code> (128 B) + <code>ComponentEntry[]</code>; each ELF begins on a 4 KiB page boundary so <code>g-0s-uefi-stub.efi</code> validates one Ed25519 signature over the entire bundle in RAM before jumping to <code>g-0s-kernel</code>.</li>
+        <li><strong>Full Source Reproducibility:</strong> Contributors can override any component locally or rebuild every component <code>--from-source</code> via <code>g-0s-forge test --tier 0</code>.</li>
+      </ul>
+    </section>
+
+    <section class="card" id="pyramid">
+      <h2>
+        <span>8. 6-Tier Minimum-Joules Verification Pyramid</span>
+        <span class="badge built">T0–T3a PASS · T3b/T4 GATED</span>
+      </h2>
+      <p>
+        Engineered on a fanless Apple M5 MacBook Air: every change climbs strictly from cheap host-native checks to
+        hardware acceleration, and <strong>zero local <code>x86_64</code> QEMU TCG emulation is ever permitted</strong>.
+      </p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 880 315" role="img" aria-label="6-Tier Minimum-Joules Verification Pyramid">
+          <!-- T4 Top -->
+          <polygon points="350,16 530,16 565,58 315,58" class="svg-box-warn" />
+          <text x="440" y="36" text-anchor="middle" class="svg-warn-txt">T4 · Bare-Metal HIL</text>
+          <text x="440" y="51" text-anchor="middle" class="svg-sub">SBM one-shot + 15s WDT [Gated]</text>
+
+          <!-- T3b -->
+          <polygon points="310,64 570,64 605,106 275,106" class="svg-box-warn" />
+          <text x="440" y="84" text-anchor="middle" class="svg-warn-txt">T3b · Remote LAN x86_64 KVM</text>
+          <text x="440" y="99" text-anchor="middle" class="svg-sub">Q35 + OVMF + NVMe + Ring-3 [Pending HIL]</text>
+
+          <!-- T3a -->
+          <polygon points="270,112 610,112 650,156 230,156" class="svg-box-built" />
+          <text x="440" y="132" text-anchor="middle" class="svg-built-txt">T3a · Local ARM64 HVF Real EL0 (302 ms · 20/20 PASS)</text>
+          <text x="440" y="148" text-anchor="middle" class="svg-sub">5 EL0 Spaces · Real PCIe NVMe · sbm-gfx · 6/6 Oracles · PSCI exit</text>
+
+          <!-- T2 -->
+          <polygon points="225,162 655,162 695,204 185,204" class="svg-box-built" />
+          <text x="440" y="182" text-anchor="middle" class="svg-built-txt">T2 · Host In-Process Multi-Service OS Harness (&lt;1 ms · PASS)</text>
+          <text x="440" y="197" text-anchor="middle" class="svg-sub">Real Kernel + All Base Crates + MockHal + 6 Locked Oracles (7 &#x03BC;s restart)</text>
+
+          <!-- T1 / T1-V2 -->
+          <polygon points="180,210 700,210 745,252 135,252" class="svg-box-built" />
+          <text x="440" y="230" text-anchor="middle" class="svg-built-txt">T1 &amp; T1-V2 · 10,000-Seed Deterministic Simulation (42 ms · PASS)</text>
+          <text x="440" y="245" text-anchor="middle" class="svg-sub">V1 Cap/IPC/NVMe Faults + V2 IOMMU/VM/DriverKit/Win10/GPU/RestrictedEnter DST</text>
+
+          <!-- T0 Base -->
+          <polygon points="130,258 750,258 795,300 85,300" class="svg-box-accent" />
+          <text x="440" y="278" text-anchor="middle" class="svg-accent-txt">T0 · Static, 3-Arch Cross-Compile, NASA Lint, Budgets &amp; Ed25519 Sign (2.7 s · PASS)</text>
+          <text x="440" y="293" text-anchor="middle" class="svg-sub">aarch64 + x86_64 + riscv64 · Clippy -D warnings · .g-0s.meta &amp; core::fmt checks</text>
+        </svg>
+        <figcaption>Figure 4: Minimum-joules verification pyramid—99% of logic and fault bugs are caught in &lt;50 ms before launching any hypervisor.</figcaption>
+      </figure>
+    </section>
+
+    <section class="card" id="hil-ota">
+      <h2>
+        <span>9. Bare-Metal <code>x86_64</code> HIL &amp; SBM One-Shot OTA Sequence</span>
+        <span class="badge warn">STAGED · GATED ON T3b</span>
+      </h2>
+      <p>
+        Bare-metal trials on a physical <code>x86_64</code> laptop are engineered to be <strong>physically unbrickable</strong>:
+        Slot A stays an untouched Linux/Arch recovery host (also usable as the Tier 3b LAN KVM node), while Slot B stages a
+        signed trial <code>g-0s.img</code> booted exactly once via <code>sbm_trial_once.json</code>.
+      </p>
+
+      <figure class="diagram">
+        <svg viewBox="0 0 880 315" role="img" aria-label="Bare-Metal HIL and One-Shot OTA Watchdog Sequence">
+          <defs>
+            <marker id="ar-s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+            </marker>
+            <marker id="ar-w" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--warn-fg)" />
+            </marker>
+          </defs>
+
+          <!-- Swimlane Headers -->
+          <rect x="20" y="14" width="184" height="38" rx="6" class="svg-box-alt" />
+          <text x="112" y="37" text-anchor="middle" class="svg-title">Slot A (Arch / KVM)</text>
+
+          <rect x="234" y="14" width="184" height="38" rx="6" class="svg-box-accent" />
+          <text x="326" y="37" text-anchor="middle" class="svg-accent-txt">UEFI + sbm.efi</text>
+
+          <rect x="448" y="14" width="184" height="38" rx="6" class="svg-box-built" />
+          <text x="540" y="37" text-anchor="middle" class="svg-built-txt">g-0s Trial (Slot B)</text>
+
+          <rect x="662" y="14" width="198" height="38" rx="6" class="svg-box-warn" />
+          <text x="761" y="37" text-anchor="middle" class="svg-warn-txt">HW WDT + Crash Ring</text>
+
+          <!-- Lifelines -->
+          <line x1="112" y1="52" x2="112" y2="296" class="svg-line-dash" />
+          <line x1="326" y1="52" x2="326" y2="296" class="svg-line-dash" />
+          <line x1="540" y1="52" x2="540" y2="296" class="svg-line-dash" />
+          <line x1="761" y1="52" x2="761" y2="296" class="svg-line-dash" />
+
+          <!-- Step 1 -->
+          <line x1="112" y1="78" x2="320" y2="78" class="svg-line-accent" marker-end="url(#ar-s)" />
+          <text x="216" y="72" text-anchor="middle" class="svg-sub">1. Stage G-0S.IMG + sbm_trial_once.json</text>
+
+          <!-- Step 2 -->
+          <rect x="242" y="94" width="168" height="36" rx="5" class="svg-box-danger" />
+          <text x="326" y="110" text-anchor="middle" class="svg-danger-txt">2. CLEAR trial flag</text>
+          <text x="326" y="123" text-anchor="middle" class="svg-sub">BEFORE jump to g-0s!</text>
+
+          <!-- Step 3 -->
+          <line x1="326" y1="148" x2="534" y2="148" class="svg-line-accent" marker-end="url(#ar-s)" />
+          <text x="430" y="142" text-anchor="middle" class="svg-sub">3. Verify Ed25519 &#x2192; ExitBootServices</text>
+
+          <!-- Step 4 -->
+          <line x1="540" y1="178" x2="755" y2="178" class="svg-line-accent" marker-end="url(#ar-s)" />
+          <text x="647" y="172" text-anchor="middle" class="svg-sub">4. Arm 15 s HW WDT (WDAT/iTCO/SP5100)</text>
+
+          <!-- Step 5 -->
+          <rect x="454" y="192" width="172" height="36" rx="5" class="svg-box-built" />
+          <text x="540" y="208" text-anchor="middle" class="svg-mono">5. Run EL0/R3 Oracles</text>
+          <text x="540" y="221" text-anchor="middle" class="svg-sub">Log to CrashLogHeader + DbC</text>
+
+          <!-- Step 6 -->
+          <line x1="761" y1="246" x2="332" y2="246" class="svg-line" style="stroke:var(--warn-fg)" marker-end="url(#ar-w)" />
+          <text x="546" y="240" text-anchor="middle" class="svg-warn-txt">6. Hang or exit &#x2192; 15 s WDT warm reset (trial flag already cleared)</text>
+
+          <!-- Step 7 -->
+          <line x1="326" y1="276" x2="118" y2="276" class="svg-line-accent" marker-end="url(#ar-s)" />
+          <text x="222" y="270" text-anchor="middle" class="svg-sub">7. Auto-boot Slot A; harvest CrashLogHeader / g-0s-log</text>
+        </svg>
+        <figcaption>Figure 5: Unbrickable one-shot OTA trial flow with pre-jump trial clear, post-ExitBootServices hardware WDT, and warm-reset CrashLogHeader + raw g-0s-log recovery (plus optional xHCI DbC / UEFI HTTP RAM-boot).</figcaption>
+      </figure>
+    </section>
+
+    <section class="card" id="oracles">
+      <h2>
+        <span>10. Anti-Reward-Hacking Oracles (<code>g-0s/oracles</code>)</span>
+        <span class="badge built">6/6 LOCKED ORACLES PASS</span>
+      </h2>
+      <p>
+        To prevent shortcuts by either humans or autonomous agents, <code>g-0s/oracles</code> locks one-way ratchets in
+        <code>budgets.toml</code> (ceilings may only be lowered, never raised autonomously) and enforces six non-negotiable
+        security and fault-recovery oracles backed by assembly-only hardware counters and DWARF PC symbolication
+        (<code>g-0s-forge symbolicate</code>):
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Locked Oracle</th>
+              <th>What It Proves in Hardware (Tier 3a HVF)</th>
+              <th>Measured Proof</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>oracle_kernel_read_trap</code></td>
+              <td>Real EL0 probe executes a raw load against kernel <code>TTBR1_EL1</code> HHDM (<code>0xFFFF_8000_4800_0000</code>) and triggers a genuine CPU Data Abort caught in <code>VBAR_EL1</code>.</td>
+              <td class="num">135 ticks (5,791 ns)</td>
+            </tr>
+            <tr>
+              <td><code>oracle_wx_enforcement</code></td>
+              <td>Attempting to insert, derive, or map <code>CapRights::WRITE | EXEC</code> is rejected with <code>SysError::InvalidRights</code>.</td>
+              <td class="num">88 ticks (3,625 ns)</td>
+            </tr>
+            <tr>
+              <td><code>oracle_forged_cap</code></td>
+              <td>Forged slot indices, stale generations, and CDT-revoked descendant capabilities are rejected with <code>InvalidCap</code>.</td>
+              <td class="num">140 ticks (5,833 ns)</td>
+            </tr>
+            <tr>
+              <td><code>oracle_ipc_dos_immunity</code></td>
+              <td><code>IpcReplyRecv</code> cleanly drops replies to dead/timed-out callers without blocking the server.</td>
+              <td class="num">40 ticks (1,669 ns)</td>
+            </tr>
+            <tr>
+              <td><code>oracle_driver_crash_recovery</code></td>
+              <td>Unmapped store (<code>0x9000</code>) inside EL0 <code>drv-nvme</code> triggers CPU Data Abort &rarr; <code>PeerDead</code> &rarr; <code>g-0s-init</code> respawns Space 5, resets NVMe, and re-reads LBA 0 with matching CRC32C <code>0xaaa6ee23</code>.</td>
+              <td class="num">398 &mu;s live respawn</td>
+            </tr>
+            <tr>
+              <td><code>oracle_ota_trial_rollback</code></td>
+              <td>Verifies pre-jump <code>sbm_trial_once.json</code> clear semantics and CRC32C-sealed <code>CrashLogHeader</code> persistence to <code>g-0s-log</code>.</td>
+              <td class="num">118 ticks (4,959 ns)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout ok">
+        <span class="callout-title">Unfakeable Assembly Hardware Counters</span>
+        <code>HW_EL0_ENTRIES</code> (152), <code>HW_SVC_TRAPS</code> (150), <code>HW_TTBR0_OR_CR3_SWITCHES</code> (106),
+        and <code>HW_DATA_ABORTS</code> (2) are mutated exclusively inside CPU assembly exception/switch paths
+        (<code>kernel/src/arch/{aarch64,x86_64}/mod.rs</code>). <code>g-0s-forge</code> automatically fails any Tier 3 run
+        if counters fall below strict minimums or if pre/post-crash NVMe and <code>sbm-gfx</code> framebuffer CRC32C hashes mismatch.
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <span><strong>g-0s (Good-OS)</strong> · Canonical Technical Architecture Guide · Licensed under <code>AGPL-3.0</code></span>
+  <span>Next: <a href="roadmap.html">V1 &rarr; V2 (2027 SOTA) Roadmap &rarr;</a></span>
+</footer>
+
+</body>
+</html>
