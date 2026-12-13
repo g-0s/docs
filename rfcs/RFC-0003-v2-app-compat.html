@@ -402,13 +402,13 @@ fn sys_wait_many(items_ptr: *mut WaitItem, count: u32, flags: u32, timeout_ns: u
     <tbody>
       <tr>
         <td><code>RestrictedEnter</code> &amp; <code>WaitMany</code></td>
-        <td><code>g-0s-abi v0.2</code>, <code>kernel/src/v2.rs</code>, <code>g-0s-bus</code> <code>HwSyscall</code> wrappers, real EL0 V2 probe in <code>g-0s-init</code></td>
-        <td><span class="badge ok">Implemented</span></td>
+        <td><code>g-0s-abi v0.2</code>, <code>kernel/src/v2.rs</code>, <code>g-0s-bus</code> <code>HwSyscall</code> wrappers, live bare-metal/HVF EL0 <code>sys_restricted_enter</code> trap loop (<code>hw_restricted_exits &gt;= 2</code>) &amp; EL0 V2 probe in <code>g-0s-init</code></td>
+        <td><span class="badge ok">Landed &amp; HVF-Verified</span></td>
       </tr>
       <tr>
         <td><code>compat-linux</code></td>
-        <td>Zero-<code>unsafe</code> Starnix-model <code>LinuxProcess</code>, ELF64 <code>ET_EXEC</code>/<code>ET_DYN</code> W^X + <code>auxv</code> loader, expanded capability-confined POSIX syscall surface</td>
-        <td><span class="badge ok">Implemented</span></td>
+        <td>Zero-<code>unsafe</code> Starnix-model <code>LinuxProcess</code>, ELF64 <code>ET_EXEC</code>/<code>ET_DYN</code> W^X + <code>auxv</code> loader, expanded capability-confined POSIX syscall surface, live bare-metal/HVF EL0 <code>sys_restricted_enter</code> Linux guest execution (<code>SYS_write</code> + <code>SYS_exit_group</code> intercepted by userspace <code>compat-linux</code> with <code>hw_restricted_exits &gt;= 2</code> and <code>linux_el0_guest_verified: true</code>)</td>
+        <td><span class="badge ok">Landed &amp; HVF-Verified</span></td>
       </tr>
       <tr>
         <td><code>compat-android</code></td>

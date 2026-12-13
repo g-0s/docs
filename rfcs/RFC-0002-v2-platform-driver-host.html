@@ -530,7 +530,7 @@ pub struct GpuBufDesc {
       </tr>
       <tr>
         <td><code>g-0s-kernel</code> V2 IOMMU &amp; VM leaves</td>
-        <td><code>kernel/src/v2.rs</code>, ARM <code>SMMUv3</code> (<code>arch/aarch64/iommu.rs</code>), Intel <code>VT-d</code> &amp; AMD <code>AMD-Vi</code> (<code>arch/x86_64/iommu.rs</code>), live EL0 <code>hw_v2_syscalls</code> telemetry</td>
+        <td><code>kernel/src/v2.rs</code>, ARM <code>SMMUv3</code> (<code>arch/aarch64/iommu.rs</code>), Intel <code>VT-d</code> &amp; AMD <code>AMD-Vi</code> (<code>arch/x86_64/iommu.rs</code>), ACPI RSDP -&gt; <code>IORT</code>/<code>DMAR</code>/<code>IVRS</code> hardware IOMMU discovery (<code>iommu_hw</code> telemetry), live EL0 <code>hw_v2_syscalls</code> telemetry</td>
         <td><span class="badge ok">Implemented</span></td>
       </tr>
       <tr>
@@ -544,8 +544,13 @@ pub struct GpuBufDesc {
         <td><span class="badge ok">Implemented</span></td>
       </tr>
       <tr>
+        <td><code>drv-host-driverkit</code></td>
+        <td>Zero-<code>unsafe</code> Mach-O 64 W^X loader, DriverKit symbol/entitlement allowlist, capability-scoped <code>IOUserClient</code> / <code>IOBufferMemoryDescriptor</code> -&gt; <code>IommuMapReq</code> host</td>
+        <td><span class="badge ok">Implemented</span></td>
+      </tr>
+      <tr>
         <td>10,000-seed V2 DST</td>
-        <td><code>sim</code> <code>MockIommu</code> + <code>MockVmCompartment</code> + Win10/GPU fault recovery DST</td>
+        <td><code>sim</code> <code>MockIommu</code> + <code>MockVmCompartment</code> + <code>MockDriverKitHost</code> + Win10/GPU fault recovery &amp; <code>RestrictedEnter</code> trap-loop isolation fuzzing DST</td>
         <td><span class="badge ok">Implemented</span></td>
       </tr>
     </tbody>
