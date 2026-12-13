@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Publish g-0s HTML documentation suite, org web portal, GitHub org profile,
+# Publish g-0S documentation, web portal, GitHub org profile,
 # repository metadata/topics, and GitHub Pages settings.
 #
 # SAFE BY DEFAULT (DRY RUN): prints every command without touching GitHub
@@ -48,7 +48,7 @@ for repo in "${PUBLISH_REPOS[@]}"; do
   echo "  [OK] ${ORG}/${repo} (main @ ${head_sha})"
 done
 
-# Verify zero external CDN stylesheets/scripts and clean naming in HTML/SVG/profile files
+# Verify zero external stylesheet/script dependencies and clean naming in HTML/SVG/profile files
 HYGIENE_FILES=(
   "${ROOT}/docs/index.html"
   "${ROOT}/docs/comparison.html"
@@ -72,7 +72,7 @@ for f in "${HYGIENE_FILES[@]}"; do
     exit 1
   fi
   if grep -Eiq '<(link[^>]+rel="stylesheet"|script[^>]+src=)[^>]+https?://' "${f}"; then
-    echo "ERROR: external CDN stylesheet/script detected in ${f}" >&2
+    echo "ERROR: external stylesheet/script URL detected in ${f}" >&2
     exit 1
   fi
   if grep -Eiq 'g[0]s|[^a-z0-9]g[0][^a-z0-9]|g-0s[/]spec' "${f}"; then
@@ -80,7 +80,7 @@ for f in "${HYGIENE_FILES[@]}"; do
     exit 1
   fi
 done
-echo "  [OK] Offline self-containment & naming hygiene verified (${#HYGIENE_FILES[@]} files)"
+echo "  [OK] Self-containment & naming hygiene verified (${#HYGIENE_FILES[@]} files)"
 
 echo ""
 if [[ "${EXECUTE}" -eq 0 ]]; then
@@ -115,32 +115,32 @@ edit_repo() {
 }
 
 edit_repo ".github" \
-  "Organization profile, AGPL-3.0 policy, contributor guidelines, and reusable CI workflows for g-0s (Good-OS)" \
+  "Organization profile, AGPL-3.0 policy, contributor guidelines, and reusable CI workflows for g-0S" \
   "https://g-0s.github.io" \
   "g-0s" "rust" "microkernel" "agpl-3-0"
 
 edit_repo "docs" \
-  "Offline-ready HTML documentation suite, living RFCs (V1 & V2), verification dashboard, and HIL runbooks for g-0s" \
+  "Documentation suite, living RFCs (V1 & V2), verification dashboard, and HIL runbooks for g-0S" \
   "https://g-0s.github.io/docs/" \
   "g-0s" "documentation" "microkernel" "rust" "operating-system" "architecture"
 
 edit_repo "g-0s.github.io" \
-  "Official g-0s (Good-OS) web portal and Ed25519-signed prebuilt binary component registry (/pkg/)" \
+  "Official g-0S web portal and Ed25519-signed prebuilt binary component registry (/pkg/)" \
   "https://g-0s.github.io" \
   "g-0s" "binary-registry" "github-pages" "rust" "microkernel"
 
 edit_repo "abi" \
-  "Frozen no_std ABI wire contract, 18 syscalls (v0.2), capability types, and compile-time schema hash for g-0s" \
+  "Frozen no_std ABI wire contract, 18 syscalls (v0.3), capability types, and compile-time schema hash for g-0S" \
   "https://g-0s.github.io/docs/architecture.html" \
   "g-0s" "abi" "no-std" "rust" "microkernel" "capabilities"
 
 edit_repo "kernel" \
-  "Zero-heap capability-based Rust microkernel (aarch64, x86_64, riscv64) with strict hardware W^X and V2 IOMMU leaves" \
+  "Capability-based Rust microkernel (aarch64, x86_64, riscv64) with hardware MMU isolation and V2 IOMMU leaves" \
   "https://g-0s.github.io/docs/architecture.html" \
   "g-0s" "microkernel" "rust" "no-std" "aarch64" "x86-64" "riscv64" "iommu"
 
 edit_repo "base" \
-  "Isolated userspace components for g-0s: init, NVMe/GOP/HID drivers, sbm-gfx UI, and zero-unsafe V2 driver-host & compat crates" \
+  "Isolated userspace components for g-0S: init, NVMe/GOP/HID drivers, sbm-gfx UI, and zero-unsafe V2 driver-host & compat crates" \
   "https://g-0s.github.io/docs/roadmap.html" \
   "g-0s" "rust" "no-std" "drivers" "nvme" "microkernel" "iommu"
 
@@ -150,12 +150,12 @@ edit_repo "sim" \
   "g-0s" "deterministic-simulation" "testing" "rust" "microkernel"
 
 edit_repo "forge" \
-  "0SFS binary composer, Ed25519 signer, local package server, Tier 0-4 test runner, and UEFI bootloader stub for g-0s" \
+  "Signed binary image composer, Ed25519 signer, local package server, Tier 0-4 test runner, and UEFI bootloader stub for g-0S" \
   "https://g-0s.github.io/docs/index.html" \
   "g-0s" "uefi" "build-tool" "ed25519" "rust" "microkernel"
 
 edit_repo "oracles" \
-  "Human-locked budget ratchets, NASA Power-of-10 Rust static linter, zero-unsafe policy, and ELF verifier for g-0s" \
+  "Human-locked verification ratchets, NASA Power-of-10 Rust static linter, zero-unsafe policy, and ELF verifier for g-0S" \
   "https://g-0s.github.io/docs/status.html" \
   "g-0s" "verification" "static-analysis" "rust" "microkernel"
 
@@ -180,7 +180,7 @@ echo ""
 echo "=== 5. Manual GitHub Org Settings Checklist (https://github.com/organizations/${ORG}/settings/profile) ==="
 cat <<'ORG_INFO'
   Bio:
-    Memory-safe, capability-based, binary-composed Rust microkernel OS built for sub-second iteration, minimum-joules verification, and universal foreign driver & app compatibility.
+    Memory-safe, capability-based Rust microkernel OS with hardware MMU isolation, signed modular binary composition, and IOMMU-confined foreign driver & app compatibility.
 
   Website URL:
     https://g-0s.github.io

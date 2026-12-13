@@ -1,4 +1,4 @@
-/* g-0s Shared Site Script (<80 LOC, zero external dependencies, offline-safe) */
+/* g-0S Shared Site Script (<80 LOC) */
 (() => {
   const root = document.documentElement;
   const KEY = "g-0s-theme";
@@ -62,7 +62,7 @@
       document.querySelectorAll("[data-matrix-filter]").forEach((b) => b.classList.remove("active"));
       fb.classList.add("active");
       tbl.classList.toggle("highlight-g-0s", mode === "highlight");
-      tbl.querySelectorAll("tbody tr").forEach((tr) => tr.classList.toggle("dim-hidden", mode === "pillars" && tr.dataset.pillar !== "1"));
+      tbl.querySelectorAll("tbody tr").forEach((tr) => tr.classList.toggle("dim-hidden", mode === "os" && tr.dataset.group === "dev"));
     }));
   });
 })();

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>g-0s (Good-OS) — Documentation Portal</title>
+<title>g-0S — Documentation</title>
 <link rel="stylesheet" href="assets/style.css">
 <script src="assets/site.js" defer></script>
 </head>
@@ -12,8 +12,8 @@
 <header class="topbar">
   <div class="topbar-inner">
     <a class="brand" href="index.html">
-      <span class="brand-mark">g-0s</span>
-      <span>Good-OS Docs</span>
+      <span class="brand-mark">g-0S</span>
+      <span>Docs</span>
     </a>
     <nav class="nav-links" aria-label="Primary">
       <a class="active" href="index.html">Overview</a>
@@ -36,29 +36,28 @@
     <ul class="toc-list">
       <li><a href="#snapshot">Verified V1 Snapshot</a></li>
       <li><a href="#stack">4-Layer Architecture</a></li>
-      <li><a href="#pillars">5 Combined Pillars</a></li>
+      <li><a href="#pillars">Core OS Pillars</a></li>
       <li><a href="#explore">Documentation Map</a></li>
       <li><a href="#repos">9-Repository Map</a></li>
-      <li><a href="#devloop">0SFS Dev Loop</a></li>
+      <li><a href="#devloop">Dev &amp; Test Workflow</a></li>
       <li><a href="#rfcs">Living RFCs &amp; Scripts</a></li>
     </ul>
     <div class="sidebar-meta">
       <div><strong>License:</strong> <code>AGPL-3.0</code></div>
-      <div><strong>ABI Source:</strong> <code>v0.2</code></div>
+      <div><strong>ABI Source:</strong> <code>v0.3</code></div>
       <div><strong>V1 /pkg/ Hash:</strong><br><code>0xc947561703da694a</code></div>
-      <div><strong>V2 ABI Hash:</strong><br><code>0x66d4c81b3eb1c557</code></div>
+      <div><strong>V2 ABI Hash:</strong><br><code>0x2aafe58bdf6c50d6</code></div>
     </div>
   </aside>
 
   <main class="content">
     <header class="hero">
-      <p class="overline">g-0s (Good-OS) · Systems Engineering Documentation Portal</p>
-      <h1>A Memory-Safe, Capability-Based, Binary-Composed Rust Microkernel OS</h1>
+      <p class="overline">g-0S · Documentation</p>
+      <h1>A Memory-Safe, Capability-Based Rust Microkernel OS</h1>
       <p class="lead">
-        <strong>g-0s</strong> is engineered from first principles for <strong>sub-second single-repo iteration</strong>,
-        <strong>minimum-joules tiered verification</strong>, <strong>zero runtime kernel heap allocation</strong>,
-        and <strong>universal IOMMU-confined foreign OS driver &amp; hardware-accelerated app compatibility</strong>—with
-        zero POSIX or foreign OS logic inside the microkernel.
+        <strong>g-0S</strong> is a memory-safe, capability-based Rust microkernel OS with strict hardware MMU
+        isolation, signed modular binary composition, live driver fault recovery, and IOMMU-confined foreign driver
+        &amp; application compatibility—with zero POSIX or foreign OS logic inside the microkernel.
       </p>
       <div class="hero-meta">
         <span><strong>Target Org:</strong> <a href="https://github.com/g-0s">github.com/g-0s</a></span>
@@ -86,18 +85,18 @@
       <div class="kpi-grid">
         <div class="kpi">
           <div class="kpi-label">Kernel Core Size</div>
-          <div class="kpi-value">2,782 LOC</div>
-          <div class="kpi-sub">Ceiling: 3,000 LOC &middot; 16 <code>unsafe</code> / 25 max</div>
+          <div class="kpi-value">2,850 LOC</div>
+          <div class="kpi-sub">Target: 3,000 LOC &middot; 16 <code>unsafe</code> / 25 max</div>
         </div>
         <div class="kpi">
           <div class="kpi-label">Signed g-0s.img</div>
-          <div class="kpi-value">512 KiB</div>
-          <div class="kpi-sub"><code>aarch64</code> (<code>x86_64</code>: 664 KiB) vs 2.5 MiB cap &amp; 160 MiB Linux SBM</div>
+          <div class="kpi-value">532.0 KiB</div>
+          <div class="kpi-sub"><code>aarch64</code> (<code>x86_64</code>: 672.0 KiB) vs 2.5 MiB cap &amp; 160 MiB Linux SBM</div>
         </div>
         <div class="kpi">
           <div class="kpi-label">Syscall Surface</div>
           <div class="kpi-value">14 + 4</div>
-          <div class="kpi-sub">14 frozen V1 + 4 surgical V2 in <code>g-0s-abi v0.2</code> (0 <code>unsafe</code>)</div>
+          <div class="kpi-sub">14 frozen V1 + 4 surgical V2 in <code>g-0s-abi v0.3</code> (0 <code>unsafe</code>)</div>
         </div>
         <div class="kpi">
           <div class="kpi-label">Real EL0 Boot-to-UI</div>
@@ -133,14 +132,14 @@
         </span>
       </h2>
       <p>
-        <code>g-0s</code> keeps its trusted computing base strictly orthogonal to any foreign operating system.
+        <code>g-0S</code> keeps its trusted computing base strictly orthogonal to any foreign operating system.
         Boot handoff, hardware MMU isolation, inline CDT capabilities, and native bootstrap drivers form the V1 foundation;
         IOMMU-confined foreign driver hosts and optional application personalities compose cleanly above it with
         <strong>0 bytes installed when unused</strong>.
       </p>
 
       <figure class="diagram">
-        <svg viewBox="0 0 880 390" role="img" aria-label="g-0s 4-Layer System Architecture Diagram">
+        <svg viewBox="0 0 880 390" role="img" aria-label="g-0S 4-Layer System Architecture Diagram">
           <defs>
             <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
               <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted)" />
@@ -214,9 +213,9 @@
 
           <!-- Layer 2: Microkernel -->
           <rect x="18" y="234" width="844" height="66" rx="8" class="svg-box-accent" />
-          <text x="34" y="256" class="svg-accent-txt">LAYER 2 — g-0s-kernel (ZERO-HEAP RUST MICROKERNEL · 2,782 LOC CORE) [BUILT (V1) + V2 LEAVES]</text>
+          <text x="34" y="256" class="svg-accent-txt">LAYER 2 — g-0s-kernel (CAPABILITY RUST MICROKERNEL · 2,850 LOC CORE) [BUILT (V1) + V2 LEAVES]</text>
           <text x="34" y="276" class="svg-sub">Hardware MMU W^X (TTBR0/CR3) · Fixed-Pool Inline CDT CapTable (256 slots) · 6-Reg Non-Blocking IPC · Lock-Free SPSC Notify</text>
-          <text x="34" y="291" class="svg-sub">Arch HALs (&lt;600 LOC/arch): aarch64 (SMMUv3), x86_64 (VT-d/AMD-Vi + WDAT/iTCO/SP5100 WDT), riscv64 · ZERO Foreign OS Logic</text>
+          <text x="34" y="291" class="svg-sub">Arch HALs: aarch64 (SMMUv3), x86_64 (VT-d/AMD-Vi + WDAT/iTCO/SP5100 WDT), riscv64 · ZERO Foreign OS Logic</text>
 
           <!-- Arrow Layer 2 -> Layer 1 -->
           <line x1="440" y1="300" x2="440" y2="318" class="svg-line" marker-end="url(#arr-a)" />
@@ -224,52 +223,46 @@
           <!-- Layer 1: Boot Handoff & Hardware -->
           <rect x="18" y="322" width="844" height="54" rx="8" class="svg-box-alt" />
           <text x="34" y="344" class="svg-title">LAYER 1 — SIGNED BOOT HANDOFF &amp; HARDWARE [BUILT (V1)]</text>
-          <text x="34" y="363" class="svg-sub">UEFI (sbm.efi &#x2192; g-0s-uefi-stub.efi) · Ed25519 Signed g-0s.img · BootInfo v0.2 · Warm-Reset CrashLogHeader Ring · ACPI/DTB</text>
+          <text x="34" y="363" class="svg-sub">UEFI (sbm.efi &#x2192; g-0s-uefi-stub.efi) · Ed25519 Signed g-0s.img · BootInfo v0.3 · Warm-Reset CrashLogHeader Ring · ACPI/DTB</text>
         </svg>
-        <figcaption>Figure 1: g-0s 4-layer stack separating the zero-heap microkernel and V1 bootstrap ELFs from optional V2 IOMMU-confined foreign driver hosts and app compatibility personalities.</figcaption>
+        <figcaption>Figure 1: g-0S 4-layer stack separating the capability microkernel and V1 bootstrap ELFs from optional V2 IOMMU-confined foreign driver hosts and app compatibility personalities.</figcaption>
       </figure>
     </section>
 
     <section class="card" id="pillars">
-      <h2><span>The 5 Pillars Only <code>g-0s</code> Combines</span></h2>
+      <h2><span>4 Core Architectural Pillars of <code>g-0S</code></span></h2>
       <p>
-        Many excellent operating systems excel at one or two of these properties, but intersecting all five produces
-        an empty set among existing open-source OSes (see the full 11-OS matrix on <a href="comparison.html">comparison.html</a>):
+        Many excellent operating systems excel at one or two of these properties, but intersecting all four OS
+        architectural constraints produces an empty set among existing open-source OSes (see <a href="comparison.html">comparison.html</a>;
+        our engineering &amp; testing workflows are covered separately below):
       </p>
       <ol>
         <li>
-          <strong>Zero-Heap Memory-Safe Rust Microkernel + Hardware MMU PC Boot:</strong>
-          NASA Power-of-10 discipline (zero dynamic kernel heap after boot, bounded loops, inline CDT capability slots,
-          <code>&le;3,000</code> LOC core, strict hardware W^X via <code>TTBR0_EL1</code>/<code>CR3</code>) targeting 64-bit
-          UEFI PCs (<code>aarch64</code>, <code>x86_64</code>, <code>riscv64</code>) rather than tiny Cortex-M MCUs alone.
+          <strong>Minimal-TCB Memory-Safe Rust Microkernel + 64-bit UEFI MMU Isolation:</strong>
+          NASA Power-of-10 discipline (<code>#![no_std]</code> core, bounded loops, inline CDT capability slots in static <code>.bss</code>,
+          <code>&le;3,000</code> LOC core target, strict hardware W^X via <code>TTBR0_EL1</code>/<code>CR3</code>) targeting 64-bit
+          UEFI PCs (<code>aarch64</code>, <code>x86_64</code>, <code>riscv64</code>) with zero POSIX or foreign code in Ring-0/EL1.
           <span class="badge built">BUILT (V1)</span>
         </li>
         <li>
-          <strong>0SFS Single-Repo Prebuilt Binary Composition:</strong>
-          Clone a single component repo, build one ELF, and let <code>g-0s-forge</code> fetch Ed25519-signed prebuilt peers
-          from <code>https://g-0s.github.io/pkg/</code>, verify compile-time <code>ABI_SCHEMA_HASH</code> inside <code>.g-0s.meta</code>,
-          and boot a complete OS in <code>331 ms</code>—with zero monorepo rebuilds.
+          <strong>Signed Modular Binary Composition &amp; Compile-Time ABI Verification:</strong>
+          Compose a signed boot image from independently built, Ed25519-signed ELF components via a prebuilt component
+          registry, with compile-time <code>ABI_SCHEMA_HASH</code> enforcement in every binary's <code>.g-0s.meta</code> section
+          preventing mismatched ABI composition before boot.
           <span class="badge built">BUILT (V1)</span>
         </li>
         <li>
-          <strong>No-VM Host-Native DST &amp; Minimum-Joules Verification Pyramid:</strong>
-          Trait-abstracted <code>Hal</code>, <code>MmioBus</code>, <code>DmaPool</code>, and <code>SyscallBackend</code> run
-          10,000 deterministic fault-injection seeds in <code>42 ms</code> (Tier 1) and the full multi-service OS in-process in
-          <code>&lt;1 ms</code> (Tier 2) before touching HVF/KVM (Tier 3) or bare-metal one-shot OTA (Tier 4).
+          <strong>Non-Blocking DoS-Immune IPC &amp; Sub-Millisecond Driver Crash Recovery:</strong>
+          Dual-path control/data IPC combining 6-register synchronous RPC with non-blocking replies (server DoS immunity)
+          and lock-free SPSC shared-memory rings, allowing isolated drivers like <code>drv-nvme</code> to fault and
+          respawn cleanly in <code>398 &mu;s</code> without interrupting display or peer services.
           <span class="badge built">BUILT (V1)</span>
         </li>
         <li>
-          <strong>Human-Locked Anti-Reward-Hacking Ratchets:</strong>
-          <code>g-0s/oracles</code> enforces immutable <code>budgets.toml</code> one-way ceilings, six locked fault/security oracles,
-          unfakeable assembly hardware counters (<code>HW_EL0_ENTRIES</code>, <code>HW_SVC_TRAPS</code>, <code>HW_DATA_ABORTS</code>),
-          and zero-<code>unsafe</code> policy checks so neither humans nor autonomous agents can weaken verification.
-          <span class="badge built">BUILT (V1)</span>
-        </li>
-        <li>
-          <strong>Universal IOMMU-Confined Foreign Driver &amp; HW-Accelerated App Hosting:</strong>
+          <strong>Universal IOMMU-Confined Foreign Driver Hosting &amp; Optional HW-Accelerated App Layers:</strong>
           Keep native bootstrap drivers to ~5 tiny crates and host unmodified Linux/GKI GPU/Wi-Fi drivers in per-device
           <code>VmCap</code> micro-compartments, Windows UMDF/Treble/DriverKit shims in userspace, and Linux/Win10/Android apps
-          over <code>sys_restricted_enter</code> + zero-copy <code>GpuBufDesc</code>—with zero foreign code in the kernel.
+          over <code>sys_restricted_enter</code> + zero-copy <code>GpuBufDesc</code>—with 0 bytes installed when unused.
           <span class="badge progress">IN PROGRESS</span> <span class="badge v2">PLANNED (V2)</span>
         </li>
       </ol>
@@ -280,11 +273,11 @@
       <div class="card-grid">
         <a class="nav-card" href="comparison.html">
           <h3>OS Landscape Comparison &rarr;</h3>
-          <p>11-OS &times; 11-dimension matrix comparing Linux, Fuchsia, seL4, Asterinas, Genode, Hubris, Redox, HarmonyOS, ArceOS, Theseus, and g-0s.</p>
+          <p>11-OS &times; 11-dimension matrix comparing Linux, Fuchsia, seL4, Asterinas, Genode, Hubris, Redox, HarmonyOS, ArceOS, Theseus, and g-0S.</p>
         </a>
         <a class="nav-card" href="architecture.html">
           <h3>Canonical Architecture Guide &rarr;</h3>
-          <p>Exact <code>g-0s-abi</code> wire structs, all 18 syscalls, inline CDT layout, dual-path IPC, 6-tier verification pyramid, and bare-metal OTA safety.</p>
+          <p>Exact <code>g-0s-abi</code> wire structs, all 18 syscalls, inline CDT layout, dual-path IPC, tiered dev testing, and bare-metal OTA safety.</p>
         </a>
         <a class="nav-card" href="roadmap.html">
           <h3>V1 &rarr; V2 (2027 SOTA) Roadmap &rarr;</h3>
@@ -311,7 +304,7 @@
               <th>Primary Crate(s)</th>
               <th>Role</th>
               <th class="num">Live LOC</th>
-              <th class="num">Budget Ceiling</th>
+              <th class="num">Limits / Guidelines</th>
               <th>Status</th>
             </tr>
           </thead>
@@ -326,8 +319,8 @@
             </tr>
             <tr>
               <td><a href="https://github.com/g-0s/docs"><code>g-0s/docs</code></a></td>
-              <td>HTML Docs &amp; RFCs</td>
-              <td>Offline-ready HTML docs portal, RFC-0001/0002/0003, telemetry reports, HIL scripts</td>
+              <td>Documentation &amp; RFCs</td>
+              <td>Documentation suite, RFC-0001/0002/0003, telemetry reports, HIL scripts</td>
               <td class="num">—</td>
               <td class="num">—</td>
               <td><span class="badge built">BUILT (V1)</span></td>
@@ -343,40 +336,40 @@
             <tr>
               <td><a href="https://github.com/g-0s/abi"><code>g-0s/abi</code></a></td>
               <td><code>g-0s-abi</code></td>
-              <td>Frozen <code>#![no_std]</code> wire structs, <code>BootInfo</code>, 18 syscalls (v0.2), compile-time ABI hash</td>
-              <td class="num">579</td>
-              <td class="num">600 (0 unsafe)</td>
-              <td><span class="badge built">BUILT (V1)</span> <span class="badge progress">v0.2</span></td>
+              <td>Frozen <code>#![no_std]</code> wire structs, <code>BootInfo</code>, 18 syscalls (v0.3), compile-time ABI hash</td>
+              <td class="num">597</td>
+              <td class="num">0 unsafe; ~1k LOC/file</td>
+              <td><span class="badge built">BUILT (V1)</span> <span class="badge progress">v0.3</span></td>
             </tr>
             <tr>
               <td><a href="https://github.com/g-0s/kernel"><code>g-0s/kernel</code></a></td>
               <td><code>g-0s-kernel</code></td>
-              <td>Zero-heap capability microkernel + <code>aarch64</code>/<code>x86_64</code>/<code>riscv64</code> HALs &amp; IOMMU leaves</td>
-              <td class="num">2,782 core</td>
-              <td class="num">3,000 core / 600 HAL</td>
+              <td>Capability microkernel + <code>aarch64</code>/<code>x86_64</code>/<code>riscv64</code> HALs &amp; IOMMU leaves</td>
+              <td class="num">2,850 core</td>
+              <td class="num">25 core unsafe max; ~1k LOC/file</td>
               <td><span class="badge built">BUILT (V1)</span> <span class="badge progress">V2</span></td>
             </tr>
             <tr>
               <td><a href="https://github.com/g-0s/base"><code>g-0s/base</code></a></td>
               <td>16 userspace crates</td>
               <td><code>g-0s-bus</code>, <code>g-0s-init</code>, V1 drivers, <code>ui-sbm</code>, plus 6 zero-<code>unsafe</code> V2 host/compat crates</td>
-              <td class="num">9,442 total</td>
-              <td class="num">1k V1 / 2k V2</td>
+              <td class="num">9,750 total</td>
+              <td class="num">~1k LOC/file suggestion</td>
               <td><span class="badge built">BUILT (V1)</span> <span class="badge progress">V2</span></td>
             </tr>
             <tr>
               <td><a href="https://github.com/g-0s/sim"><code>g-0s/sim</code></a></td>
               <td><code>g-0s-sim</code></td>
               <td>Tier 1 10k-seed deterministic simulation (V1 + V2 IOMMU/VM/DriverKit) &amp; Tier 2 OS harness</td>
-              <td class="num">3,700</td>
+              <td class="num">4,300</td>
               <td class="num">Host-only (0 unsafe)</td>
               <td><span class="badge built">BUILT (V1)</span> <span class="badge progress">V2</span></td>
             </tr>
             <tr>
               <td><a href="https://github.com/g-0s/forge"><code>g-0s/forge</code></a></td>
               <td><code>g-0s-forge</code>, <code>g-0s-uefi-stub</code></td>
-              <td>0SFS composer, Ed25519 signer, local registry server, Tier 0–4 runner, UEFI bootloader</td>
-              <td class="num">2,280</td>
+              <td>Signed binary image composer, Ed25519 signer, local registry server, Tier 0–4 runner, UEFI bootloader</td>
+              <td class="num">2,300</td>
               <td class="num">Tooling + stub</td>
               <td><span class="badge built">BUILT (V1)</span></td>
             </tr>
@@ -384,7 +377,7 @@
               <td><a href="https://github.com/g-0s/oracles"><code>g-0s/oracles</code></a></td>
               <td><code>g-0s-oracles</code>, <code>budgets.toml</code></td>
               <td>Human-locked ratchets, NASA Power-of-10 static linter, <code>.g-0s.meta</code> &amp; ELF size verifier</td>
-              <td class="num">971</td>
+              <td class="num">976</td>
               <td class="num">Locked verifier</td>
               <td><span class="badge built">BUILT (V1)</span></td>
             </tr>
@@ -395,22 +388,23 @@
 
     <section class="card" id="devloop">
       <h2>
-        <span>0SFS Single-Repo Dev Loop (&lt;1 Second)</span>
+        <span>Development &amp; Verification Workflow</span>
         <span class="badge built">BUILT (V1)</span>
       </h2>
       <p>
-        Contributors never need to clone or rebuild the entire OS to iterate on one driver or UI crate.
-        Run the ascending minimum-joules verification gates locally or serve the local signed registry for instant binary composition:
+        Separate from OS runtime features, the <code>g-0S</code> build and verification workflow lets contributors
+        iterate on a single driver or UI crate without rebuilding the full tree—fetching signed prebuilt peers from
+        the component registry and climbing ascending test tiers (<code>T0 &rarr; T3b</code>):
       </p>
-      <pre><code># 1. Ascending Minimum-Joules Verification Gates (T0 -> T1 -> T1-V2 -> T2 -> T3a -> T3b)
-~/gh/g-0s/forge/target/release/g-0s-forge test --tier 0      # 3-arch build, clippy, NASA lint, budgets (~2.7 s)
+      <pre><code># 1. Ascending Verification Gates (T0 -> T1 -> T1-V2 -> T2 -> T3a -> T3b)
+~/gh/g-0s/forge/target/release/g-0s-forge test --tier 0      # 3-arch build, clippy, NASA lint, ratchets (~2.7 s)
 ~/gh/g-0s/forge/target/release/g-0s-forge test --tier 1      # 10,000 V1 DST seeds (42 ms)
 ~/gh/g-0s/forge/target/release/g-0s-forge test --tier 1-v2   # 10,000 V2 IOMMU/VM/DriverKit/compat DST
 ~/gh/g-0s/forge/target/release/g-0s-forge test --tier 2      # Native in-process OS + 6 locked oracles (&lt;1 ms)
 ~/gh/g-0s/forge/target/release/g-0s-forge test --tier 3a     # Real ARM64 HVF EL0 boot + NVMe + sbm-gfx (302 ms)
 ~/gh/g-0s/forge/target/release/g-0s-forge test --tier 3b     # Remote x86_64 KVM HIL (~/.config/g-0s/hil.toml)
 
-# 2. Local 0SFS Single-Repo Binary Composition Loop (331 ms cold / 334 ms warm)
+# 2. Local Single-Component Binary Composition Loop (331 ms cold / 334 ms warm)
 ~/gh/g-0s/forge/target/release/g-0s-forge serve --root ~/gh/g-0s/g-0s.github.io --port 8787 &amp;
 ~/gh/g-0s/forge/target/release/g-0s-forge run --profile ~/gh/g-0s/forge/profiles/sbm-recovery.toml</code></pre>
     </section>
@@ -460,8 +454,8 @@
 </div>
 
 <footer class="site-footer">
-  <span><strong>g-0s (Good-OS)</strong> · Documentation Portal · Licensed under <code>AGPL-3.0</code></span>
-  <span>Offline-ready static HTML &middot; Zero external CDNs &middot; <a href="status.html">Live Audit Dashboard</a></span>
+  <span><strong>g-0S</strong> · Documentation · Licensed under <code>AGPL-3.0</code></span>
+  <span><a href="status.html">Live Audit Dashboard</a></span>
 </footer>
 
 </body>

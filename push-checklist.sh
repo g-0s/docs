@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Audited GitHub organization publish checklist for g-0s (Good-OS).
+# Audited GitHub organization publish checklist for g-0S.
 # SAFE BY DEFAULT: prints every command without touching GitHub unless --execute is passed.
 set -euo pipefail
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>g-0s — Canonical Technical Architecture Guide</title>
+<title>g-0S — Canonical Technical Architecture Guide</title>
 <link rel="stylesheet" href="assets/style.css">
 <script src="assets/site.js" defer></script>
 </head>
@@ -12,8 +12,8 @@
 <header class="topbar">
   <div class="topbar-inner">
     <a class="brand" href="index.html">
-      <span class="brand-mark">g-0s</span>
-      <span>Good-OS Docs</span>
+      <span class="brand-mark">g-0S</span>
+      <span>Docs</span>
     </a>
     <nav class="nav-links" aria-label="Primary">
       <a href="index.html">Overview</a>
@@ -40,31 +40,31 @@
       <li><a href="#cdt">Inline CDT &amp; CapTable</a></li>
       <li><a href="#abi">Exact g-0s-abi Contracts</a></li>
       <li><a href="#syscalls">Full Syscall Table</a></li>
-      <li><a href="#composition">0SFS Composition</a></li>
-      <li><a href="#pyramid">6-Tier Test Pyramid</a></li>
+      <li><a href="#composition">Signed Composition</a></li>
+      <li><a href="#pyramid">Dev &amp; Test Workflow</a></li>
       <li><a href="#hil-ota">Bare-Metal HIL &amp; OTA</a></li>
       <li><a href="#oracles">Anti-Hack Oracles</a></li>
     </ul>
     <div class="sidebar-meta">
       <div><strong>Source Sync:</strong> <code>abi/src/</code></div>
-      <div><strong>ABI Version:</strong> <code>0.2</code> (18 syscalls)</div>
-      <div><strong>Core Kernel:</strong> <code>2,782 LOC</code></div>
+      <div><strong>ABI Version:</strong> <code>0.3</code> (18 syscalls)</div>
+      <div><strong>Core Kernel:</strong> <code>2,850 LOC</code></div>
     </div>
   </aside>
 
   <main class="content">
     <header class="hero">
       <p class="overline">Canonical Reference · Synced Directly to ~/gh/g-0s/abi/src &amp; kernel/src</p>
-      <h1><code>g-0s</code> Technical Architecture Guide</h1>
+      <h1><code>g-0S</code> Technical Architecture Guide</h1>
       <p class="lead">
-        Exact wire structures, syscall table, zero-heap capability derivation tree, dual-path IPC,
-        0SFS cryptographic binary composition, 6-tier minimum-joules verification pyramid, and bare-metal
+        Exact wire structures, syscall table, capability derivation tree, dual-path IPC,
+        signed modular binary composition, tiered development &amp; verification workflow, and bare-metal
         one-shot OTA watchdog architecture—with zero doc/code drift.
       </p>
       <div class="badges">
         <span class="badge built">BUILT (V1): 14 Frozen Syscalls + Real EL0/Ring-3</span>
-        <span class="badge progress">IN PROGRESS: ABI v0.2 (4 V2 Syscalls)</span>
-        <span class="badge built">Zero Kernel Heap</span>
+        <span class="badge progress">IN PROGRESS: ABI v0.3 (4 V2 Syscalls)</span>
+        <span class="badge built">Minimal TCB &middot; 2,850 LOC</span>
         <span class="badge built">AGPL-3.0</span>
       </div>
     </header>
@@ -88,13 +88,13 @@
             <tr>
               <td class="num">1</td>
               <td><strong>NASA Power-of-10 (Rust)</strong></td>
-              <td><code>#![no_std]</code> core; <strong>zero dynamic kernel heap</strong> after boot; all loops statically bounded; zero unbounded recursion; zero <code>unwrap()</code>/<code>expect()</code>/<code>panic!()</code> reachable from IPC or hardware; every <code>unsafe</code> carries a <code>// SAFETY:</code> invariant proof.</td>
+              <td><code>#![no_std]</code> core; all loops statically bounded; zero unbounded recursion; zero <code>unwrap()</code>/<code>expect()</code>/<code>panic!()</code> reachable from IPC or hardware; every <code>unsafe</code> carries a <code>// SAFETY:</code> invariant proof.</td>
               <td><code>oracles/src/lint.rs</code></td>
             </tr>
             <tr>
               <td class="num">2</td>
-              <td><strong>Strict LOC &amp; <code>unsafe</code> Ceilings</strong></td>
-              <td><code>&le;3,000</code> LOC kernel core (25 <code>unsafe</code> max), <code>&le;600</code> LOC/arch HAL (20 arm64 / 28 x86_64 <code>unsafe</code>), <code>&le;600</code> LOC arch IOMMU leaf, <code>&le;1,000</code> LOC V1 userspace component, <code>&le;2,000</code> LOC V2 zero-<code>unsafe</code> policy crate, <code>&lt;1,000</code> LOC per <code>.rs</code> file.</td>
+              <td><strong><code>unsafe</code> Ratchets &amp; Per-File Modularity Guideline</strong></td>
+              <td>Hard <code>unsafe</code> block ratchets: <code>&le;25</code> kernel core, <code>&le;20</code> arm64, <code>&le;28</code> x86_64, <code>0</code> in pure services and all 6 V2 policy crates (<code>#![forbid(unsafe_code)]</code>). Keeping individual non-test files under <code>~1,000</code> LOC is a strong per-file modularity suggestion (never an artificial blocker over clarity or soundness); <code>budgets.toml</code> tracks component targets and binary size budgets.</td>
               <td><code>oracles/budgets.toml</code></td>
             </tr>
             <tr>
@@ -156,7 +156,7 @@
 
           <!-- Layer 2 -->
           <rect x="20" y="194" width="840" height="62" rx="8" class="svg-box-accent" />
-          <text x="36" y="216" class="svg-accent-txt">2. g-0s-kernel (TTBR1_EL1 / Upper PML4 · 2,782 LOC Core · Zero Dynamic Heap)</text>
+          <text x="36" y="216" class="svg-accent-txt">2. g-0s-kernel (TTBR1_EL1 / Upper PML4 · 2,850 LOC Core · Fixed-Pool CapTable · Bounded Loops)</text>
           <text x="36" y="237" class="svg-sub">FramePool · Inline CDT CapTable · 6-Reg Sync IPC · Notify/WaitMany · ELF64 Loader · Arch HALs + IOMMU/VmCap Leaves</text>
 
           <!-- Layer 1 -->
@@ -248,7 +248,7 @@
 
     <section class="card" id="cdt">
       <h2>
-        <span>4. Inline CDT <code>CapSlot</code> &amp; Fixed-Pool <code>CapTable</code> (Zero Heap)</span>
+        <span>4. Inline CDT <code>CapSlot</code> &amp; Fixed-Pool <code>CapTable</code></span>
         <span class="badge built">BUILT (V1)</span>
       </h2>
       <p>
@@ -258,7 +258,7 @@
         <code>CapId = ((generation &amp; 0xFFFFF) &lt;&lt; 12) | (slot &amp; 0xFFF)</code>.
         Revoking a root capability traverses its inline doubly-linked Capability Derivation Tree (CDT) iteratively
         with a bounded <code>[u16; 256]</code> stack—clearing all descendants and advancing slot generations in
-        bounded time with <strong>zero dynamic heap allocation</strong> and <strong>zero recursion</strong>.
+        bounded time in static <code>.bss</code> storage with <strong>zero recursion</strong>.
       </p>
 
       <figure class="diagram">
@@ -316,13 +316,13 @@
     <section class="card" id="abi">
       <h2>
         <span>5. Exact Wire Contracts (Synced Live from <code>~/gh/g-0s/abi/src/</code>)</span>
-        <span class="badge built">ABI v0.2 · 0 unsafe</span>
+        <span class="badge built">ABI v0.3 · 0 unsafe</span>
       </h2>
       <p>
         Every structure below is pulled verbatim from <code>abi/src/boot.rs</code>, <code>abi/src/img.rs</code>,
         <code>abi/src/ring.rs</code>, and <code>abi/src/v2.rs</code>. Any layout or field-size change automatically alters
         the compile-time FNV-1a <code>ABI_SCHEMA_HASH</code> (<code>0xc947561703da694a</code> in published V1 <code>v0.1.0</code>
-        packages; <code>0x66d4c81b3eb1c557</code> in workspace <code>v0.2</code>), causing <code>g-0s-forge</code> and
+        packages; <code>0x2aafe58bdf6c50d6</code> in workspace <code>v0.3</code>), causing <code>g-0s-forge</code> and
         <code>g-0s-kernel</code> to reject mismatched binaries at pack and boot time.
       </p>
 
@@ -344,7 +344,7 @@ pub struct FramebufferInfo {
 pub struct BootInfo {
     pub magic: u64,                 // BOOT_MAGIC
     pub abi_major: u16,             // 0
-    pub abi_minor: u16,             // 2
+    pub abi_minor: u16,             // 3
     pub arch: u32,                  // 1 = aarch64, 2 = x86_64, 3 = riscv64
     pub boot_flags: u32,            // bit0=TRIAL_HIL, bit1=AUTOTEST_EXIT, bit2=WATCHDOG_REQ
     pub watchdog_timeout_s: u16,
@@ -421,11 +421,14 @@ pub struct RingHeader {             // 128 B (two 64 B cache lines)
 #[repr(C)] pub struct IommuMapReq { // 32 B
     pub domain_cap: CapId, pub mem_cap: CapId, pub iova: u64, pub len: u64, pub rights: CapRights, pub _pad: u32,
 }
+#[repr(C)] pub struct VmMemRegion { // 32 B
+    pub vm_cap: CapId, pub mem_cap: CapId, pub gpa: u64, pub len: u64, pub rights: CapRights, pub _pad: u32,
+}
 #[repr(C)] pub struct VmExitInfo {  // 32 B
     pub reason: u32, pub _pad: u32, pub gpa: u64, pub info0: u64, pub info1: u64,
 }
-#[repr(C)] pub struct RestrictedState { // 168 B
-    pub pc: u64, pub sp: u64, pub flags: u64, pub regs: [u64; 16], pub trap_code: u64, pub trap_addr: u64,
+#[repr(C)] pub struct RestrictedState { // 176 B
+    pub pc: u64, pub sp: u64, pub flags: u64, pub regs: [u64; 16], pub trap_code: u64, pub trap_addr: u64, pub tls: u64,
 }
 #[repr(C)] pub struct WaitItem {    // 16 B
     pub cap: CapId, pub mask: u32, pub observed: u64,
@@ -486,11 +489,11 @@ pub struct RingHeader {             // 128 B (two 64 B cache lines)
 
     <section class="card" id="composition">
       <h2>
-        <span>7. 0SFS Binary Composition &amp; Supply-Chain Security</span>
+        <span>7. Signed Modular Binary Composition &amp; Supply-Chain Security</span>
         <span class="badge built">BUILT (V1)</span>
       </h2>
       <p>
-        Inspired by <code>0SFS</code> and Genode Goa, <code>g-0s-forge</code> composes a bootable OS image from
+        Inspired by Genode Goa, <code>g-0s-forge</code> composes a bootable OS image from
         independently built, cryptographically signed ELF binaries—eliminating monorepo rebuilds while preventing
         ABI skew or unsigned tampering:
       </p>
@@ -505,16 +508,17 @@ pub struct RingHeader {             // 128 B (two 64 B cache lines)
 
     <section class="card" id="pyramid">
       <h2>
-        <span>8. 6-Tier Minimum-Joules Verification Pyramid</span>
+        <span>8. Development &amp; Verification Workflow (Tiers 0–4)</span>
         <span class="badge built">T0–T3a PASS · T3b/T4 GATED</span>
       </h2>
       <p>
-        Engineered on a fanless Apple M5 MacBook Air: every change climbs strictly from cheap host-native checks to
-        hardware acceleration, and <strong>zero local <code>x86_64</code> QEMU TCG emulation is ever permitted</strong>.
+        As a project engineering &amp; testing workflow (distinct from <code>g-0S</code> runtime OS features),
+        every change climbs strictly from fast host-native checks to hardware acceleration, and
+        <strong>zero local <code>x86_64</code> QEMU TCG emulation is ever permitted on Apple Silicon</strong>.
       </p>
 
       <figure class="diagram">
-        <svg viewBox="0 0 880 315" role="img" aria-label="6-Tier Minimum-Joules Verification Pyramid">
+        <svg viewBox="0 0 880 315" role="img" aria-label="6-Tier Development and Verification Workflow Pyramid">
           <!-- T4 Top -->
           <polygon points="350,16 530,16 565,58 315,58" class="svg-box-warn" />
           <text x="440" y="36" text-anchor="middle" class="svg-warn-txt">T4 · Bare-Metal HIL</text>
@@ -545,7 +549,7 @@ pub struct RingHeader {             // 128 B (two 64 B cache lines)
           <text x="440" y="278" text-anchor="middle" class="svg-accent-txt">T0 · Static, 3-Arch Cross-Compile, NASA Lint, Budgets &amp; Ed25519 Sign (2.7 s · PASS)</text>
           <text x="440" y="293" text-anchor="middle" class="svg-sub">aarch64 + x86_64 + riscv64 · Clippy -D warnings · .g-0s.meta &amp; core::fmt checks</text>
         </svg>
-        <figcaption>Figure 4: Minimum-joules verification pyramid—99% of logic and fault bugs are caught in &lt;50 ms before launching any hypervisor.</figcaption>
+        <figcaption>Figure 4: Development &amp; verification workflow—99% of logic and fault bugs are caught in &lt;50 ms before launching any hypervisor.</figcaption>
       </figure>
     </section>
 
@@ -690,7 +694,7 @@ pub struct RingHeader {             // 128 B (two 64 B cache lines)
 </div>
 
 <footer class="site-footer">
-  <span><strong>g-0s (Good-OS)</strong> · Canonical Technical Architecture Guide · Licensed under <code>AGPL-3.0</code></span>
+  <span><strong>g-0S</strong> · Canonical Technical Architecture Guide · Licensed under <code>AGPL-3.0</code></span>
   <span>Next: <a href="roadmap.html">V1 &rarr; V2 (2027 SOTA) Roadmap &rarr;</a></span>
 </footer>
 

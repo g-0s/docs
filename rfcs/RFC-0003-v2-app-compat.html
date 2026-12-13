@@ -151,7 +151,7 @@ footer { text-align: center; color: var(--muted); font-size: 12.5px; margin-top:
 
 <header class="hero">
   <p class="overline">Living Architecture Specification · RFC-0003 v0.1</p>
-  <h1>g-0s (Good-OS) — V2 Layered Application Compatibility Architecture</h1>
+  <h1>g-0S — V2 Layered Application Compatibility Architecture</h1>
   <p class="meta">
     Status: <strong>Living V2 RFC</strong> &nbsp;·&nbsp;
     Builds On: <code>RFC-0001</code> &amp; <code>RFC-0002</code> &nbsp;·&nbsp;
@@ -190,7 +190,7 @@ footer { text-align: center; color: var(--muted); font-size: 12.5px; margin-top:
   <div class="callout ok">
     <strong class="label">Two Non-Negotiable Compatibility Guarantees</strong>
     <ul>
-      <li><strong>Zero Bytes When Uninstalled:</strong> Every compatibility personality (<code>compat-linux</code>, <code>compat-win10</code>, <code>compat-android</code>, <code>compat-macos</code>, <code>compat-isa</code>) is an optional signed 0SFS component bundle. A minimal recovery, server, or appliance g-0s image pays <strong>0 bytes</strong> of disk, RAM, or TCB when compatibility layers are not installed.</li>
+      <li><strong>Zero Bytes When Uninstalled:</strong> Every compatibility personality (<code>compat-linux</code>, <code>compat-win10</code>, <code>compat-android</code>, <code>compat-macos</code>, <code>compat-isa</code>) is an optional signed component bundle. A minimal recovery, server, or appliance g-0s image pays <strong>0 bytes</strong> of disk, RAM, or TCB when compatibility layers are not installed.</li>
       <li><strong>Zero Ambient Authority:</strong> Compatibility personalities never bypass g-0s capabilities. A process running as Linux <code>uid=0 (root)</code>, Windows <code>Administrator</code>, or Android <code>system</code> inside a compatibility compartment possesses <em>only</em> the explicit capabilities delegated to that compartment (scoped storage root, <code>GpuBufDesc</code> swapchain, input/audio rings, optional network endpoint).</li>
     </ul>
   </div>
@@ -373,7 +373,7 @@ fn sys_wait_many(items_ptr: *mut WaitItem, count: u32, flags: u32, timeout_ns: u
   <ul>
     <li><strong>Userspace JIT Engines:</strong> Supports <strong>FEX-Emu</strong> and <strong>Box64</strong> executing strictly in unprivileged EL0/Ring-3 <code>Space</code>s (using explicit W^X-compliant JIT dual-mapping or RX/RW toggle via <code>sys_mem_map</code>—never RWX pages in the core kernel).</li>
     <li><strong>Host-Native GPU &amp; Audio Thunking:</strong> Translating Vulkan drivers or audio DSP libraries across ISAs wastes massive CPU time. <code>compat-isa</code> enables host-native thunk libraries for <strong>Vulkan, OpenGL (via Zink/ANGLE), and g-0s audio rings</strong>, so translated <code>x86_64</code> apps and Wine/DXVK games call directly into the native <code>aarch64</code> Mesa RADV/ANV/Turnip ICD and DRM Native Context at full native GPU speed.</li>
-    <li><strong>Zero Cost When Unused:</strong> Installed strictly as an optional 0SFS package; native-architecture apps never load translator binaries.</li>
+    <li><strong>Zero Cost When Unused:</strong> Installed strictly as an optional signed component package; native-architecture apps never load translator binaries.</li>
   </ul>
 </section>
 
@@ -430,7 +430,7 @@ fn sys_wait_many(items_ptr: *mut WaitItem, count: u32, flags: u32, timeout_ns: u
 </section>
 
 <footer>
-  g-0s (Good-OS) · RFC-0003 v0.1 · V2 Layered Application Compatibility Architecture · License: AGPL-3.0
+  g-0S · RFC-0003 v0.1 · V2 Layered Application Compatibility Architecture · License: AGPL-3.0
 </footer>
 
 </div>

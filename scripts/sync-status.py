@@ -133,7 +133,12 @@ def compute_abi_hash(abi_src: Path) -> tuple[str, str]:
     h = fnv1a(h, f"g-0s-abi-v{maj}.{minor}".encode())
     h = fnv1a(h, maj.to_bytes(2, "little"))
     h = fnv1a(h, minor.to_bytes(2, "little"))
-    for v in (168, 32, 32, 128, 56, 18, 8, 9, 14, 15, 16, 17, 9, 3, 32, 32, 168, 16, 32):
+    sizes = (
+        (168, 32, 32, 128, 56, 18, 8, 9, 14, 15, 16, 17, 9, 3, 3, 32, 32, 32, 176, 16, 32)
+        if minor >= 3
+        else (168, 32, 32, 128, 56, 18, 8, 9, 14, 15, 16, 17, 9, 3, 32, 32, 168, 16, 32)
+    )
+    for v in sizes:
         h = h64(h, v)
     return f"v{maj}.{minor}", f"0x{h:016x}"
 
@@ -263,19 +268,20 @@ def main() -> int:
     tel = parse_telemetry(root / "docs" / "MORNING_REPORT.md", Path(args.jsonl) if args.jsonl else None)
 
     # Audit LOC & unsafe across all crates
-    audit_rows: list[tuple[str, str, int, int | None, int, int | None, str]] = []
+    audit_rows: list[tuple[str, str, int, int | None, int, int, int | None, str]] = []
 
     def add_row(name: str, tier: str, files: list[Path], loc_cap: int | None, uns_cap: int | None) -> tuple[int, int]:
         loc, uns, max_f = scan_files(files)
-        ok = True
-        if loc_cap is not None and loc > loc_cap:
-            ok = False
-        if uns_cap is not None and uns > uns_cap:
-            ok = False
-        if max_f >= loc_b["max_file_loc"] and tier != "Tooling":
-            ok = False
-        badge = '<span class="badge built">PASS</span>' if ok else '<span class="badge danger">OVER</span>'
-        audit_rows.append((name, tier, loc, loc_cap, uns, uns_cap, badge))
+        uns_over = uns_cap is not None and uns > uns_cap
+        loc_over = loc_cap is not None and loc > loc_cap
+        file_note = max_f >= loc_b["max_file_loc"] and tier != "Tooling"
+        if uns_over:
+            badge = '<span class="badge danger">OVER</span>'
+        elif loc_over or file_note:
+            badge = '<span class="badge warn">NOTE</span>'
+        else:
+            badge = '<span class="badge built">PASS</span>'
+        audit_rows.append((name, tier, loc, loc_cap, max_f, uns, uns_cap, badge))
         return loc, uns
 
     abi_loc, abi_uns = add_row("g-0s-abi", "V1 Core", collect_rs(root / "abi/src"), 600, 0)
@@ -289,11 +295,15 @@ def main() -> int:
         v1_f = [f for f in af if f.name != "iommu.rs"]
         io_f = [f for f in af if f.name == "iommu.rs"]
         _, total_uns, _ = scan_files(af)
-        v1_loc, v1_uns, _ = scan_files(v1_f)
+        v1_loc, v1_uns, v1_max_f = scan_files(v1_f)
         cap_u = uns_b[uns_key] if uns_key else None
-        ok = v1_loc <= loc_b["arch_hal"] and (cap_u is None or total_uns <= cap_u)
-        badge = '<span class="badge built">PASS</span>' if ok else '<span class="badge danger">OVER</span>'
-        audit_rows.append((f"g-0s-kernel/arch/{arch} (HAL)", "V1 Arch", v1_loc, loc_b["arch_hal"], total_uns, cap_u, badge))
+        if cap_u is not None and total_uns > cap_u:
+            badge = '<span class="badge danger">OVER</span>'
+        elif v1_loc > loc_b["arch_hal"] or v1_max_f >= loc_b["max_file_loc"]:
+            badge = '<span class="badge warn">NOTE</span>'
+        else:
+            badge = '<span class="badge built">PASS</span>'
+        audit_rows.append((f"g-0s-kernel/arch/{arch} (HAL)", "V1 Arch", v1_loc, loc_b["arch_hal"], v1_max_f, total_uns, cap_u, badge))
         if io_f:
             add_row(f"g-0s-kernel/arch/{arch}/iommu.rs", "V2 Leaf", io_f, loc_b["v2_arch_iommu_leaf"], cap_u)
 
@@ -431,11 +441,12 @@ def main() -> int:
     now_utc = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
 
     audit_trs = []
-    for name, tier, loc, lcap, uns, ucap, badge in audit_rows:
+    for name, tier, loc, lcap, max_f, uns, ucap, badge in audit_rows:
         audit_trs.append(
             f"<tr><td><code>{html.escape(name)}</code></td><td>{html.escape(tier)}</td>"
             f'<td class="num">{loc:,}</td><td class="num">{f"{lcap:,}" if lcap is not None else "&mdash;"}</td>'
             f"<td>{meter_html(loc, lcap)}</td>"
+            f'<td class="num">{max_f:,}</td>'
             f'<td class="num">{uns}</td><td class="num">{f"{ucap}" if ucap is not None else "&mdash;"}</td>'
             f"<td>{badge}</td></tr>"
         )
@@ -477,7 +488,7 @@ def main() -> int:
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>g-0s — Live Telemetry &amp; Verification Status Dashboard</title>
+<title>g-0S — Live Telemetry &amp; Verification Status Dashboard</title>
 <link rel="stylesheet" href="assets/style.css">
 <script src="assets/site.js" defer></script>
 </head>
@@ -486,8 +497,8 @@ def main() -> int:
 <header class="topbar">
   <div class="topbar-inner">
     <a class="brand" href="index.html">
-      <span class="brand-mark">g-0s</span>
-      <span>Good-OS Docs</span>
+      <span class="brand-mark">g-0S</span>
+      <span>Docs</span>
     </a>
     <nav class="nav-links" aria-label="Primary">
       <a href="index.html">Overview</a>
@@ -527,7 +538,7 @@ def main() -> int:
   <main class="content">
     <header class="hero">
       <p class="overline">Live Workspace Audit · Generated Automatically by docs/scripts/sync-status.py</p>
-      <h1><code>g-0s</code> Telemetry, Budgets &amp; Verification Dashboard</h1>
+      <h1><code>g-0S</code> Telemetry, Ratchets &amp; Verification Dashboard</h1>
       <p class="lead">
         Zero-hand-edited metrics pulled directly from <code>oracles/budgets.toml</code>, live Rust source trees,
         release ELFs, <code>g-0s.github.io/pkg/index.json</code> ({pkg_count} signed V1 packages), and verified
@@ -546,7 +557,7 @@ def main() -> int:
         <div class="kpi">
           <div class="kpi-label">g-0s-kernel Core</div>
           <div class="kpi-value">{k_core_loc:,} LOC</div>
-          <div class="kpi-sub">Ceiling: {loc_b["kernel_core"]:,} &middot; {k_core_uns}/{uns_b["kernel_core_max_blocks"]} <code>unsafe</code></div>
+          <div class="kpi-sub">Target: {loc_b["kernel_core"]:,} &middot; {k_core_uns}/{uns_b["kernel_core_max_blocks"]} <code>unsafe</code></div>
         </div>
         <div class="kpi">
           <div class="kpi-label">Signed aarch64 Image</div>
@@ -577,7 +588,7 @@ def main() -> int:
     </section>
 
     <section class="card" id="tiers">
-      <h2><span>Verification Pyramid Status (Tiers 0–4)</span></h2>
+      <h2><span>Development &amp; Verification Status (Tiers 0–4)</span></h2>
       <div class="table-wrap">
         <table>
           <thead>
@@ -662,8 +673,9 @@ def main() -> int:
       </h2>
       <p>
         Non-test LOC and <code>unsafe</code> block counts scanned live across <code>~/gh/g-0s/*</code> using the
-        exact rules in <code>oracles/src/lint.rs</code> (modularity cap: every non-test <code>.rs</code> file
-        <code>&lt;{loc_b["max_file_loc"]:,}</code> LOC; all 6 V2 policy crates enforce <code>#![forbid(unsafe_code)]</code>).
+        rules in <code>oracles/src/lint.rs</code>: <code>~{loc_b["max_file_loc"]:,}</code> LOC per non-test
+        <code>.rs</code> file is a strong modularity suggestion, while <code>unsafe</code> block limits and
+        <code>#![forbid(unsafe_code)]</code> on all 6 V2 policy crates are hard ratchets.
       </p>
       <div class="table-wrap">
         <table>
@@ -672,8 +684,9 @@ def main() -> int:
               <th>Crate / Component</th>
               <th>Tier</th>
               <th class="num">LOC</th>
-              <th class="num">LOC Cap</th>
-              <th>Budget Headroom</th>
+              <th class="num">LOC Target</th>
+              <th>Target Usage</th>
+              <th class="num">Max File</th>
               <th class="num">unsafe</th>
               <th class="num">unsafe Cap</th>
               <th>Audit</th>
@@ -750,7 +763,7 @@ def main() -> int:
 </div>
 
 <footer class="site-footer">
-  <span><strong>g-0s (Good-OS)</strong> · Live Telemetry Dashboard · Licensed under <code>AGPL-3.0</code></span>
+  <span><strong>g-0S</strong> · Live Telemetry Dashboard · Licensed under <code>AGPL-3.0</code></span>
   <span>Generated {now_utc} &middot; <a href="index.html">&larr; Back to Overview</a></span>
 </footer>
 

@@ -151,7 +151,7 @@ footer { text-align: center; color: var(--muted); font-size: 12.5px; margin-top:
 
 <header class="hero">
   <p class="overline">Living Architecture Specification · RFC-0002 v0.1</p>
-  <h1>g-0s (Good-OS) — V2 Platform &amp; Foreign Driver Hosting Architecture</h1>
+  <h1>g-0S — V2 Platform &amp; Foreign Driver Hosting Architecture</h1>
   <p class="meta">
     Status: <strong>Living V2 RFC</strong> &nbsp;·&nbsp;
     Builds On: <code>RFC-0001</code> (V1 MVP) &nbsp;·&nbsp;
@@ -244,7 +244,7 @@ footer { text-align: center; color: var(--muted); font-size: 12.5px; margin-top:
   <div class="callout warn">
     <strong class="label">Architectural Guidelines (Not Artificial Blockers)</strong>
     <p>
-      LOC-per-file and LOC-per-crate targets (such as V1's <code>budgets.toml</code> ceilings) remain <strong>architectural guidelines</strong> to encourage clean module decomposition, small audit surfaces, and fast review. When a V2 userspace host component (e.g., <code>svc-iommu</code>, a VMM monitor, or an ABI shim) legitimately requires clear, verbose hardware-table validation or state-machine code, clarity and soundness take precedence over artificial code-golfing—provided the hard isolation and zero-foreign-kernel-logic invariants remain unbroken.
+      LOC-per-file (~1,000 LOC per non-test file as a strong modularity suggestion) and LOC-per-crate targets (such as V1's <code>budgets.toml</code> ceilings) remain <strong>architectural guidelines</strong> to encourage clean module decomposition, small audit surfaces, and fast review. When a V2 userspace host component (e.g., <code>svc-iommu</code>, a VMM monitor, or an ABI shim) legitimately requires clear, verbose hardware-table validation or state-machine code, clarity and soundness take precedence over artificial code-golfing—provided the hard isolation and zero-foreign-kernel-logic invariants remain unbroken.
     </p>
   </div>
 </section>
@@ -563,7 +563,7 @@ pub struct GpuBufDesc {
 </section>
 
 <footer>
-  g-0s (Good-OS) · RFC-0002 v0.1 · V2 Platform &amp; Foreign Driver Hosting Architecture · License: AGPL-3.0
+  g-0S · RFC-0002 v0.1 · V2 Platform &amp; Foreign Driver Hosting Architecture · License: AGPL-3.0
 </footer>
 
 </div>

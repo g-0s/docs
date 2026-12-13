@@ -1,6 +1,4 @@
-/* g-0s (Good-OS) Shared Documentation Design System — AGPL-3.0
- * 100% self-contained & offline-ready (zero external CDNs, fonts, or frameworks).
- */
+/* g-0S Documentation Stylesheet — AGPL-3.0 */
 *, *::before, *::after { box-sizing: border-box; }
 
 :root {
@@ -553,6 +551,13 @@ table.matrix th.col-g-0s, table.matrix td.col-g-0s {
 }
 table.matrix th.col-g-0s { color: var(--accent); }
 table.matrix tr.dim-hidden { display: none; }
+table.matrix tr.group-row th {
+  background: var(--surface-alt);
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
 table.matrix.highlight-g-0s td:not(.col-g-0s):not(:first-child) { opacity: 0.48; }
 
 /* Progress Bars for Status Dashboard */
