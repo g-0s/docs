@@ -14,6 +14,15 @@ Specifications, living RFCs, verification runbooks, and deployment checklists fo
 - [`push-checklist.sh`](push-checklist.sh) — Reviewed script for publishing repositories (dry-run by default)
 - [`run-bare-metal-test.sh`](run-bare-metal-test.sh) — Tier 4 bare-metal `x86_64` USB/SSH trial stager (one-shot `sbm_trial_once.json` + 15 s hardware watchdog rollback)
 
+## V2 Verification Gates
+
+Run the V2 deterministic simulation and IOMMU policy suite (`sim` V2 DST + `svc-iommu` parsers/policy) via `g-0s-forge test --tier 1-v2`, and run real ARM64 HVF hardware verification via `--tier 3a` (which verifies both all 6 V1 EL0 hardware oracles and live EL0 `hw_v2_syscalls`):
+
+```bash
+~/gh/g-0s/forge/target/release/g-0s-forge test --tier 1-v2
+~/gh/g-0s/forge/target/release/g-0s-forge test --tier 3a
+```
+
 ## Tier 3b x86_64 KVM Verification Runbook
 
 Before staging any Tier 4 bare-metal `x86_64` hardware test, run the automated Tier 3b remote KVM gate against a LAN Linux KVM host (zero local `x86_64` TCG emulation on Apple Silicon).

@@ -389,6 +389,34 @@ fn sys_wait_many(items_ptr: *mut WaitItem, count: u32, flags: u32, timeout_ns: u
     <li><strong>V2-C4 (<code>compat-win10</code> Gate):</strong> Wine/Proton + DXVK + <code>ntsync</code> renders a real Direct3D 11/12 frame into a zero-copy <code>GpuBufDesc</code> swapchain atop <code>compat-linux</code> with verified CRC32C and bounded frame latency.</li>
     <li><strong>V2-C5 (<code>compat-android</code> / <code>compat-isa</code> Gates):</strong> ART + SPSC Binder + ANGLE-on-Vulkan passes Binder IPC fault-injection; FEX-Emu/Box64 thunked Vulkan workload runs on <code>aarch64</code> without RWX kernel exemptions.</li>
   </ul>
+
+  <h3 id="status">Implementation Status</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Component</th>
+        <th>Implemented Surface</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>RestrictedEnter</code> &amp; <code>WaitMany</code></td>
+        <td><code>g-0s-abi v0.2</code>, <code>kernel/src/v2.rs</code>, <code>g-0s-bus</code> <code>HwSyscall</code> wrappers, real EL0 V2 probe in <code>g-0s-init</code></td>
+        <td><span class="badge ok">Implemented</span></td>
+      </tr>
+      <tr>
+        <td><code>compat-linux</code></td>
+        <td>Zero-<code>unsafe</code> Starnix-model <code>LinuxProcess</code>, ELF64 <code>ET_EXEC</code>/<code>ET_DYN</code> W^X + <code>auxv</code> loader, expanded capability-confined POSIX syscall surface</td>
+        <td><span class="badge ok">Implemented</span></td>
+      </tr>
+      <tr>
+        <td><code>compat-android</code></td>
+        <td>Zero-<code>unsafe</code> SPSC Binder transaction/Parcel/ServiceManager codec + Gralloc <code>GpuBufDesc</code> adapter</td>
+        <td><span class="badge ok">Implemented</span></td>
+      </tr>
+    </tbody>
+  </table>
 </section>
 
 <footer>

@@ -507,6 +507,49 @@ pub struct GpuBufDesc {
     <li><strong>V2-M3 (DRM Native Context + <code>GpuBufDesc</code> Gate):</strong> Unprivileged client running Mesa Vulkan submits native command buffers over SPSC ring to the isolated GPU <code>VmCap</code> and presents zero-copy <code>GpuBufDesc</code> frames to the compositor with verified CRC32C and direct-scanout path.</li>
     <li><strong>V2-M4 (Userspace ABI Shim Gate):</strong> First Windows <code>UMDF 2.0</code> or Android Treble HAL driver runs in an isolated EL0/Ring-3 <code>Space</code> with zero ambient authority, passing capability-boundary fault injection without crashing host services.</li>
   </ul>
+
+  <h3 id="status">Implementation Status</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Component</th>
+        <th>Implemented Surface</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>g-0s-abi v0.2</code></td>
+        <td><code>ABI_MINOR=2</code>, <code>CapType::{Iommu, Vm}</code>, <code>IommuCtrl</code>, <code>VmEnter</code>, <code>GpuBufDesc</code></td>
+        <td><span class="badge ok">Implemented</span></td>
+      </tr>
+      <tr>
+        <td><code>svc-iommu</code></td>
+        <td>Zero-<code>unsafe</code> ACPI <code>DMAR</code>/<code>IVRS</code>/<code>IORT</code> parsers + fail-closed ACS <code>GroupPolicy</code> -&gt; <code>IommuMapReq</code></td>
+        <td><span class="badge ok">Implemented</span></td>
+      </tr>
+      <tr>
+        <td><code>g-0s-kernel</code> V2 IOMMU &amp; VM leaves</td>
+        <td><code>kernel/src/v2.rs</code>, ARM <code>SMMUv3</code> (<code>arch/aarch64/iommu.rs</code>), Intel <code>VT-d</code> &amp; AMD <code>AMD-Vi</code> (<code>arch/x86_64/iommu.rs</code>), live EL0 <code>hw_v2_syscalls</code> telemetry</td>
+        <td><span class="badge ok">Implemented</span></td>
+      </tr>
+      <tr>
+        <td><code>drv-host-gpu</code></td>
+        <td>Zero-<code>unsafe</code> <code>GpuBufDesc</code> registry, monotonic fence timeline, DRM Native Context rings</td>
+        <td><span class="badge ok">Implemented</span></td>
+      </tr>
+      <tr>
+        <td><code>drv-host-win10</code></td>
+        <td>Zero-<code>unsafe</code> PE32+ <code>AMD64</code>/<code>ARM64</code> W^X loader, UMDF/WDF/NDIS import allowlist, bounded WDF/IRP DMA queue</td>
+        <td><span class="badge ok">Implemented</span></td>
+      </tr>
+      <tr>
+        <td>10,000-seed V2 DST</td>
+        <td><code>sim</code> <code>MockIommu</code> + <code>MockVmCompartment</code> + Win10/GPU fault recovery DST</td>
+        <td><span class="badge ok">Implemented</span></td>
+      </tr>
+    </tbody>
+  </table>
 </section>
 
 <footer>
